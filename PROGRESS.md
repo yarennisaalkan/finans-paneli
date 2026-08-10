@@ -51,6 +51,26 @@ Her gün için:
 
 <!-- Yeni günler buraya, en yenisi en üste -->
 
+## Gün 2 — 2026-08-10
+**Yapıldı:**
+- RefreshToken modeli (jti, expires_at, revoked, remember_me) + migration — DB-tracked rotation
+- bcrypt ile şifre hash/verify, python-jose ile access/refresh JWT oluşturma
+- `/api/auth/register|login|refresh|logout|me` endpoint'leri
+- Protected route middleware (`get_current_user` dependency)
+- "Beni hatırla" checkbox — kısa/uzun refresh süresi RefreshToken.remember_me üzerinden
+- Frontend: `useAuthStore` (Pinia), VeeValidate+Zod ile Login sayfası, router auth guard (nested route + AppLayout)
+- Sidebar'a çıkış butonu eklendi
+- Sidebar hover rengi düzeltildi: `--bg-hover` (light tema rengi) yerine `bg-white/10` — koyu sidebar zemininde daha profesyonel duruyor
+- Uçtan uca tarayıcıda test edildi: login → dashboard → sayfa yenileme → logout
+
+**Bloke / Not:**
+- `passlib` Python 3.13'teki güncel `bcrypt` ile uyumsuz çıktı (`__about__` attribute hatası, bilinen bakımsız kütüphane sorunu) — `passlib` kaldırıldı, `bcrypt` doğrudan kullanıldı
+- SQLite `DateTime(timezone=True)` kolonları okurken tzinfo'yu düşürüyor, `stored.expires_at < datetime.now(timezone.utc)` karşılaştırması `TypeError` verdi — okurken `.replace(tzinfo=timezone.utc)` ile düzeltildi
+- Yerel çalıştırma notu: backend venv klasörü `venv` (nokta yok), `.venv\Scripts\activate` değil `venv\Scripts\activate` kullanılmalı
+
+**Sonraki:**
+- Gün 3-4: Hesaplar + Gelir/Gider (Account model, transfer, Category, Transaction, recurring). Bu günde transfer modeli ve bakiye hesabı kararları gelecek.
+
 ## Gün 1 — 2026-08-10
 **Yapıldı:**
 - Backend iskelet: FastAPI + SQLAlchemy + Alembic kuruldu, `GET /health` çalışıyor

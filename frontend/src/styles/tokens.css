@@ -1,0 +1,76 @@
+:root {
+  /* ── Light Tema (varsayılan) ── */
+  --bg-primary: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --bg-sidebar: #1E293B;
+  --bg-hover: #F1F5F9;
+
+  --text-primary: #0F172A;
+  --text-secondary: #64748B;
+  --text-muted: #94A3B8;
+  --text-sidebar: #CBD5E1;
+
+  /* Accent: Violet (fintech professional) */
+  --accent: #7C3AED;
+  --accent-hover: #6D28D9;
+  --accent-light: #F3E8FF;
+
+  --income: #10B981;
+  --income-bg: #ECFDF5;
+  --expense: #EF4444;
+  --expense-bg: #FEF2F2;
+  --warning: #F59E0B;
+  --warning-bg: #FFFBEB;
+  --info: #2563EB;
+
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+  /* ── Kategori Renkleri (her iki temada SABİT) ── */
+  --cat-market: #F97316;
+  --cat-fatura: #8B5CF6;
+  --cat-ulasim: #3B82F6;
+  --cat-yakit: #6B7280;
+  --cat-yemek: #EAB308;
+  --cat-eglence: #EC4899;
+  --cat-saglik: #14B8A6;
+  --cat-egitim: #6366F1;
+  --cat-abonelik: #F43F5E;
+  --cat-ev: #84CC16;
+  --cat-giyim: #A855F7;
+  --cat-gelir: #10B981;
+  --cat-freelance: #0EA5E9;
+  --cat-yatirim: #F59E0B;
+}
+
+[data-theme="dark"] {
+  --bg-primary: #0F1923;
+  --bg-card: #1A2535;
+  --bg-sidebar: #111827;
+  --bg-hover: #243044;
+
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #475569;
+  --text-sidebar: #94A3B8;
+
+  /* Accent: Violet (koyu tema için açık ton) */
+  --accent: #A78BFA;
+  --accent-hover: #8B5CF6;
+  --accent-light: #2E1065;
+
+  --income: #34D399;
+  --income-bg: #064E3B;
+  --expense: #F87171;
+  --expense-bg: #450A0A;
+  --warning: #FCD34D;
+  --warning-bg: #451A03;
+  --info: #60A5FA;
+
+  --border: #1E293B;
+  --border-strong: #334155;
+  --shadow: none;
+
+  /* Kategori renkleri değişmez, üstteki :root'tan miras alır */
+}

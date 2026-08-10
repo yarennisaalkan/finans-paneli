@@ -1,0 +1,311 @@
+# Kişisel Finans Yönetim Paneli — Proje Planı
+
+Bu dosya projenin tek referans noktasıdır. Her Claude Code oturumu bu dosyayı okur.
+Karar değiştiğinde bu dosya güncellenir. `CLAUDE.md` çalışma kurallarını tanımlar, bu dosya **ne yapılacağını** tanımlar.
+
+---
+
+## Genel Bakış
+
+- **Proje:** Kişisel Finans Yönetim Paneli — Türkiye'ye özgü kişisel finans SaaS'ı
+- **Sahibi:** Yaren Nisa Alkan (RTEÜ Bilgisayar Mühendisliği)
+- **Süre:** 15 gün (dolu dolu)
+- **Teslim:** 15. günün sonunda deploy edilmiş, çalışan uygulama
+- **Amaç:** Portföy projesi; teslim gerekliliği nedeniyle Vue kullanılıyor
+- **15 gün sonrası:** Faz 3/4/5 planı hazır (bu dosyanın altında). React'a çevirme dahil kararlar 15 gün sonra alınacak.
+
+---
+
+## Stack (Kilit)
+
+### Backend
+- Python 3.11+
+- FastAPI (REST API)
+- SQLAlchemy 2.x (ORM)
+- SQLite (veritabanı — production'da PostgreSQL'e taşınacak, Faz 5)
+- Alembic (migration)
+- python-jose (JWT)
+- APScheduler (in-process cron)
+- httpx (async HTTP client — dış API çağrıları için)
+- Pydantic v2 (veri doğrulama)
+
+### Frontend
+- Vue 3 (Composition API + `<script setup>`)
+- TypeScript (strict mode)
+- Vite (build tool)
+- Tailwind CSS
+- shadcn-vue / radix-vue (UI component library)
+- Pinia (state management)
+- Vue Router
+- vue-echarts (grafikler)
+- VeeValidate + Zod (form validation)
+
+### Deploy
+- Backend: Render (ücretsiz tier)
+- Frontend: Vercel (ücretsiz tier)
+
+### Yerel Geliştirme
+- Klasör: Masaüstünde `finans-paneli/`
+- Git: Yerel `git init`, GitHub'a push zorunlu değil
+- Node 20+ ve Python 3.11+ gerekli
+
+---
+
+## Ana Kararlar ve Gerekçeler
+
+1. **ML kategori tespiti yok, kural tablosu var.** `services/categorization.py` içinde `~200 satır dict` — "migros/carrefour/bim → Market" gibi. Portföyde "kural motoru yazdım" demek yarım ML'den iyidir.
+
+2. **Auth: JWT + refresh rotation + "beni hatırla" yeterli.** Password reset (SMTP) yok — 15 günlük scope'ta gereksiz karmaşıklık. Faz 3'te eklenir.
+
+3. **Aylık kapanış modalı dahil.** Küçük feature ama mülakat anlatısı için değerli.
+
+4. **Renk paleti kararı:** Accent violet (`--accent: #7C3AED`), light/dark tema, kategori renkleri sabit. Tam referans: `docs/design-tokens.md`. CSS variables ile yönetilir (`--bg-primary`, `--cat-market`, vb.), hardcoded renk yasak.
+
+5. **Business logic framework-bağımsız katmanda.** Tüm hesaplar, dönüştürmeler, taksit matematiği `frontend/src/lib/business/` altında saf TypeScript olarak durur. Vue component'lerinden çağrılır. İleride React'a geçilirse bu katman aynen taşınır.
+
+6. **15 gün + Vue tercihi = scope sertçe kesildi.** Aşağıdaki özellikler bu 15 günde YOKTUR ve Faz 3/4/5'e alınmıştır: SHAP, LSTM, Prophet, Isolation Forest, ses girişi, offline-first, IndexedDB, ML kategori, ortak bütçe, fiş/makbuz upload, renkli kategori takvimi, alt kategori sistemi, gamification.
+
+---
+
+## Klasör Yapısı
+
+```
+finans-paneli/
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── db.py
+│   │   ├── models/           # SQLAlchemy modelleri
+│   │   ├── schemas/          # Pydantic şemaları
+│   │   ├── routers/          # FastAPI route'ları
+│   │   ├── services/         # İş logic'i
+│   │   │   ├── categorization.py
+│   │   │   ├── recurring.py
+│   │   │   ├── csv_import/
+│   │   │   └── external_apis/  # TCMB, goldapi, CoinGecko
+│   │   ├── auth/
+│   │   └── jobs/             # APScheduler task'ları
+│   ├── alembic/              # Migration'lar
+│   ├── tests/
+│   ├── requirements.txt
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── main.ts
+│   │   ├── App.vue
+│   │   ├── router/
+│   │   ├── stores/           # Pinia
+│   │   ├── views/            # Sayfa component'leri
+│   │   ├── components/       # UI component'leri
+│   │   ├── lib/              # ÇERÇEVE BAĞIMSIZ katman (React'a taşınır)
+│   │   │   ├── api/          # API client
+│   │   │   ├── types/        # TS tip tanımları
+│   │   │   ├── schemas/      # Zod şemaları
+│   │   │   ├── business/     # Hesaplamalar, dönüşümler
+│   │   │   └── utils/
+│   │   ├── assets/
+│   │   └── styles/           # Tailwind config, CSS variables
+│   ├── public/
+│   ├── vite.config.ts
+│   ├── tsconfig.json
+│   └── package.json
+├── docs/
+│   └── design-tokens.md      # Renk paleti + Tailwind config referansı
+├── PLAN.md                   # Bu dosya
+├── CLAUDE.md                 # Claude Code kuralları
+├── PROGRESS.md               # Günlük ilerleme kaydı
+└── README.md                 # Portföy tanıtımı
+```
+
+---
+
+## Faz 1 — Çalışan MVP (Gün 1–11)
+
+### Gün 1 · Setup
+
+- Frontend ve backend iskeleti
+- TypeScript config, Tailwind + shadcn-vue kurulumu
+- Renk paleti CSS variables entegrasyonu (light + dark) — kaynak `docs/design-tokens.md`
+- Sidebar layout + Vue Router routing yapısı
+- Pinia store iskeleti
+- SQLite bağlantısı + ilk Alembic migration
+- Backend: `GET /health` endpoint
+- Frontend: sidebar + boş dashboard placeholder
+
+### Gün 2 · Auth
+
+- User model + Pydantic şemaları
+- Register/login endpoints
+- JWT access token + refresh token rotation
+- Protected route middleware
+- "Beni hatırla" checkbox (refresh token süresi uzun)
+- Frontend auth store (Pinia)
+- Login sayfası
+
+### Gün 3–4 · Hesaplar + Gelir/Gider
+
+- Account model + CRUD
+- Hesaplar arası transfer endpoint'i
+- Category tablosu (predefined + kullanıcı tanımlı)
+- Transaction model (income/expense unified)
+- Recurring transaction sistemi (frequency + next_due_date)
+- APScheduler daily cron: due olan recurring'leri otomatik ekler
+- Kural tabanlı auto-categorization (`services/categorization.py`)
+- **Küçük özellikler dahil:** toplu seçim, satır içi düzenleme, arama, tarih aralığı seçici
+- **Veri modelleme kararı (birlikte):** Transfer = 2 Transaction row (from + to) mı, ayrı Transfer tablosu mu?
+
+### Gün 5–6 · Kartlar + Taksit
+
+- Card model + limit tracking
+- Installment model
+- Ekstre kesim tarihi vs son ödeme tarihi ayrımı
+- Kart bazlı harcama listesi
+- Taksit takvimi (hangi ay ne kadar ödeme çıkar)
+- Kart bazlı kategori dağılım grafiği (vue-echarts pie)
+- **Veri modelleme kararı (birlikte):** Parent transaction + child installments mı, single transaction + schedule table mı?
+
+### Gün 7 · Bütçe
+
+- Category budget model
+- Progress hesabı
+- Rollover seçeneği (bu ay artan gelecek aya)
+- Aşım state (yeşil/sarı/kırmızı)
+- Bütçe vs gerçek harcama karşılaştırma grafiği (vue-echarts bar)
+
+### Gün 8 · Abonelikler
+
+- Subscription model
+- Yenileme tarihinde otomatik expense yaratma (cron)
+- Yıllık toplam maliyet hesabı
+- Deneme sonu takibi ("14 gün sonra ücretli olacak")
+- Bütçeye otomatik yansıma
+
+### Gün 9–10 · Yatırım + Dış API'ler
+
+- TCMB XML feed wrapper (günlük cron + cache)
+- goldapi.io wrapper
+- CoinGecko wrapper
+- Investment model (alım geçmişi + ortalama maliyet)
+- Gerçekleşen vs kağıt üstü kar/zarar
+- Varlık dağılım grafiği (vue-echarts pie)
+- Rate limiting + fallback (API çökerse cached değer kullanılır)
+
+### Gün 11 · Dashboard + Raporlar temel
+
+- KPI kartları (toplam bakiye, ay gelir/gider, tasarruf oranı, delta göstergesi)
+- Kural tabanlı Finansal Sağlık Skoru (5 metriğin ağırlıklı ortalaması, 0-100)
+- Dashboard grafikleri: Gelir-Gider bar + Kategori pie
+- Yaklaşan ödemeler feed
+- Raporlar sayfası: aylık karşılaştırma, kategori dağılımı, 12 ay trend (line)
+
+**Faz 1 sonu:** Uygulama uçtan uca çalışıyor. Deploy edilebilir durumda.
+
+---
+
+## Faz 2 — Farklılaştırıcılar + Deploy (Gün 12–15)
+
+### Gün 12 · "Pahalıya mı Çıkacak?" Simülatörü
+
+- Bileşik faiz + enflasyon düzeltmesi matematiği (`lib/business/simulator.ts`)
+- Slider-based interaktif UI
+- Senaryo karşılaştırma çizgi grafiği (altın / fon / mevduat / borç kapama)
+- Sabit varsayımlar: yıllık altın getirisi, mevduat faizi, TÜFE ortalaması
+- **Portföyün öne çıkan özelliği burası**
+
+### Gün 13 · CSV Import + TÜFE
+
+- Garanti + İş Bankası CSV parser'ları (`services/csv_import/`)
+- Preview → confirm akışı
+- Import sırasında auto-categorization
+- TCMB EVDS API entegrasyonu (TÜFE)
+- Raporlarda "reel vs nominal" toggle ("Geçen yıl 10.000 ₺, bu yıl 14.000 ₺ — reel olarak aynı")
+
+### Gün 14 · Aylık Kapanış + Polish
+
+- Ay bitiminde tetiklenen modal ("Bu ay Xk harcadın, bütçenin %Y'si. Şu 3 kategoride sınırı aştın. Gelecek ay güncellemek ister misin?")
+- Her modül için boş durum tasarımı
+- Skeleton loading state'leri
+- Toast notification'lar
+- Dark mode toggle
+- Demo modu (seed data script)
+- Responsive kontrol
+
+### Gün 15 · Deploy + Sunum + Roadmap
+
+- Backend → Render deploy
+- Frontend → Vercel deploy
+- Environment variables + CORS ayarı
+- README (screenshotlar + mimari diyagramı + kurulum + Yol Haritası bölümü)
+- 2 dakikalık demo video (Loom)
+- Kritik path testleri (transfer, taksit hesabı, bütçe aşımı)
+- GitHub'a push + GitHub Issues + Milestones kurulumu (Faz 3/4/5 hepsi buraya)
+
+---
+
+## Yol Boyu Çözülecek Veri Modelleme Kararları
+
+Bu kararlar geldiği günde birlikte konuşulacak:
+
+1. **Transfer modeli (Gün 3-4):** İki yaklaşımdan hangisi?
+   - A) 2 Transaction row (kaynak hesaptan expense, hedef hesaba income), aralarında `transfer_group_id`
+   - B) Ayrı Transfer tablosu (from_account, to_account, amount)
+
+2. **Taksit modeli (Gün 5-6):** İki yaklaşımdan hangisi?
+   - A) Parent transaction + N child installment record
+   - B) Single transaction + ayrı `installment_schedule` tablosu
+
+3. **Bakiye hesabı (Gün 3-4):** İki yaklaşımdan hangisi?
+   - A) Account.balance kolonu, her transaction'da güncelleniyor
+   - B) Her istekte transaction'lardan hesaplanıyor (event sourcing benzeri)
+
+Her karar için trade-off'lar birlikte tartışılacak, sonra `PLAN.md`'ye eklenecek.
+
+---
+
+## Yol Haritası (15 Gün Sonrası)
+
+### Faz 3 — Ürünü Zenginleştir (post-launch, ML gerektirmez)
+
+- Alışkanlık Heatmap görünümü (GitHub contribution graph tarzı) — 2-3 gün
+- Ortak Bütçe modülü (çift/ev arkadaşı) — 4-5 gün
+- Renkli kategori takvimi — 2 gün
+- Fiş/makbuz upload — 2 gün
+- Password reset flow (SMTP) — 1 gün
+- Alt kategori sistemi — 1 gün
+- Push notification / email bildirim — 2 gün
+- Basit gamification (streak + rozet) — 1-2 gün
+
+### Faz 4 — AI/ML Derinleştirme (her biri mini proje)
+
+- ML tabanlı kategori tespiti (embedding + kNN + online learning)
+- Zaman serisi anomali tespiti (SARIMA/Prophet + Isolation Forest)
+- XAI destekli finansal uyarılar (SHAP) — önce trained cash-flow risk model
+- LSTM bütçe tahmini
+- Ses ile işlem girişi (Web Speech API + NLP)
+
+### Faz 5 — Production-Grade Altyapı
+
+- SQLite → PostgreSQL migration
+- Celery + Redis (uzun süren job'lar)
+- Offline-first (IndexedDB + service worker + Workbox)
+- AES-256 field-level encryption (IBAN, kart limiti)
+- Rate limiting + Sentry + structured logging
+
+### Ayrıca gelecekteki karar
+
+- **React port:** 15 gün sonrası değerlendirilecek. Business logic `src/lib/` altında framework-bağımsız durduğu için port işi ~5-7 gün. Ama Vue ile devam etmek de opsiyon.
+
+---
+
+## Portföy Vitrini
+
+Gün 15'te README + demo video hazırlanırken şu 3 özelliği öne çıkarıyoruz:
+
+1. **Taksit sistemi** — Türkiye'ye özgü, hiçbir yabancı finans uygulaması doğru yapmıyor
+2. **"Pahalıya mı Çıkacak?" simülatörü** — piyasada nadir, interaktif, matematiksel
+3. **CSV import (2 banka)** — gerçek engineering problemi, banka formatları normalize edildi
+
+Ek olarak:
+- TÜFE enflasyon düzeltmesi ("reel vs nominal") — sadece Türkiye'de anlam kazanır
+- Finansal Sağlık Skoru — kural tabanlı ama etkileyici widget

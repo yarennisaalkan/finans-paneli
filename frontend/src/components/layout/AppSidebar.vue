@@ -1,15 +1,89 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import { markRaw, type Component } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import {
+  BarChart3,
+  Bell,
+  CreditCard,
+  LayoutDashboard,
+  LineChart,
+  ListOrdered,
+  PiggyBank,
+  Repeat,
+  Settings,
+  Target,
+  TrendingDown,
+  TrendingUp,
+  User,
+  Wallet,
+} from 'lucide-vue-next'
 import { useUiStore } from '@/stores/useUiStore'
 import { useAuthStore } from '@/stores/useAuthStore'
 
 const ui = useUiStore()
 const authStore = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 
-const navItems = [
-  { label: 'Dashboard', to: '/' },
+interface NavItem {
+  label: string
+  to: string
+  icon: Component
+  ready: boolean
+}
+interface NavGroup {
+  title: string | null
+  items: NavItem[]
+}
+
+// ready=false → henüz yapılmadı (ileriki günler), tıklanamaz "yakında" olarak görünür
+const groups: NavGroup[] = [
+  {
+    title: null,
+    items: [
+      { label: 'Dashboard', to: '/', icon: markRaw(LayoutDashboard), ready: true },
+    ],
+  },
+  {
+    title: 'Para Yönetimi',
+    items: [
+      { label: 'Gelirler', to: '/gelirler', icon: markRaw(TrendingUp), ready: true },
+      { label: 'Giderler', to: '/giderler', icon: markRaw(TrendingDown), ready: true },
+      { label: 'Hesaplar', to: '/hesaplar', icon: markRaw(Wallet), ready: true },
+      { label: 'İşlemler', to: '/islemler', icon: markRaw(ListOrdered), ready: true },
+      { label: 'Kartlar', to: '/kartlar', icon: markRaw(CreditCard), ready: false },
+    ],
+  },
+  {
+    title: 'Planlama',
+    items: [
+      { label: 'Hedefler', to: '/hedefler', icon: markRaw(Target), ready: false },
+      { label: 'Bütçe', to: '/butce', icon: markRaw(PiggyBank), ready: false },
+      { label: 'Abonelikler', to: '/abonelikler', icon: markRaw(Repeat), ready: false },
+    ],
+  },
+  {
+    title: 'Analiz',
+    items: [
+      { label: 'Yatırımlar', to: '/yatirimlar', icon: markRaw(LineChart), ready: false },
+      { label: 'Raporlar', to: '/raporlar', icon: markRaw(BarChart3), ready: false },
+    ],
+  },
+  {
+    title: 'Sistem',
+    items: [
+      { label: 'Bildirimler', to: '/bildirimler', icon: markRaw(Bell), ready: false },
+      { label: 'Profil', to: '/profil', icon: markRaw(User), ready: false },
+      { label: 'Ayarlar', to: '/ayarlar', icon: markRaw(Settings), ready: false },
+    ],
+  },
 ]
+
+function isActive(to: string): boolean {
+  return route.path === to
+}
+
+const userInitial = () => (authStore.user?.email?.[0] ?? '?').toUpperCase()
 
 async function handleLogout(): Promise<void> {
   await authStore.logout()
@@ -19,36 +93,92 @@ async function handleLogout(): Promise<void> {
 
 <template>
   <aside
-    class="flex h-screen flex-col bg-bg-sidebar transition-all duration-200"
+    class="flex h-screen shrink-0 flex-col overflow-hidden bg-bg-sidebar transition-all duration-200"
     :class="ui.sidebarCollapsed ? 'w-16' : 'w-56'"
   >
+    <!-- Logo + collapse -->
     <div class="flex items-center justify-between px-4 py-4">
       <span v-if="!ui.sidebarCollapsed" class="font-semibold text-white">Finans Paneli</span>
-      <button
-        class="text-text-sidebar hover:text-white"
-        @click="ui.toggleSidebar()"
-      >
+      <button class="text-text-sidebar transition-colors hover:text-white" @click="ui.toggleSidebar()">
         ☰
       </button>
     </div>
 
-    <nav class="mt-2 flex flex-col gap-1 px-2">
-      <RouterLink
-        v-for="item in navItems"
-        :key="item.to"
-        :to="item.to"
-        class="rounded-md px-3 py-2 text-sm text-text-sidebar transition-colors hover:bg-white/10 hover:text-white"
-        active-class="bg-accent text-white"
-      >
-        {{ ui.sidebarCollapsed ? item.label.charAt(0) : item.label }}
-      </RouterLink>
+    <!-- Navigasyon grupları -->
+    <nav class="flex-1 overflow-y-auto px-2 pb-2">
+      <div v-for="(group, gi) in groups" :key="gi">
+        <!-- Grup ayracı -->
+        <div
+          v-if="gi > 0"
+          class="my-2 border-t border-white/10"
+        />
+        <p
+          v-if="group.title && !ui.sidebarCollapsed"
+          class="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-text-sidebar/50"
+        >
+          {{ group.title }}
+        </p>
+
+        <template v-for="item in group.items" :key="item.to">
+          <!-- Hazır: tıklanabilir link -->
+          <RouterLink
+            v-if="item.ready"
+            :to="item.to"
+            class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-text-sidebar transition-colors hover:bg-white/10 hover:text-white"
+            :class="{ 'bg-accent !text-white': isActive(item.to), 'justify-center': ui.sidebarCollapsed }"
+            :title="ui.sidebarCollapsed ? item.label : undefined"
+          >
+            <component :is="item.icon" class="h-4 w-4 shrink-0" />
+            <span v-if="!ui.sidebarCollapsed">{{ item.label }}</span>
+          </RouterLink>
+
+          <!-- Yakında: pasif -->
+          <div
+            v-else
+            class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-text-sidebar/40"
+            :class="{ 'justify-center': ui.sidebarCollapsed }"
+            :title="ui.sidebarCollapsed ? item.label + ' (yakında)' : undefined"
+          >
+            <component :is="item.icon" class="h-4 w-4 shrink-0" />
+            <span v-if="!ui.sidebarCollapsed" class="flex-1">{{ item.label }}</span>
+            <span
+              v-if="!ui.sidebarCollapsed"
+              class="rounded bg-white/5 px-1.5 py-0.5 text-[9px] uppercase text-text-sidebar/40"
+            >yakında</span>
+          </div>
+        </template>
+      </div>
     </nav>
 
-    <button
-      class="mt-auto mx-2 mb-4 rounded-md px-3 py-2 text-left text-sm text-text-sidebar transition-colors hover:bg-white/10 hover:text-white"
-      @click="handleLogout"
-    >
-      {{ ui.sidebarCollapsed ? '⎋' : 'Çıkış Yap' }}
-    </button>
+    <!-- Kullanıcı + çıkış -->
+    <div class="border-t border-white/10 p-2">
+      <div
+        class="flex items-center gap-2 rounded-md px-2 py-2"
+        :class="{ 'justify-center': ui.sidebarCollapsed }"
+      >
+        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-medium text-white">
+          {{ userInitial() }}
+        </div>
+        <div v-if="!ui.sidebarCollapsed" class="min-w-0 flex-1">
+          <p class="truncate text-xs text-text-sidebar">{{ authStore.user?.email }}</p>
+        </div>
+        <button
+          v-if="!ui.sidebarCollapsed"
+          class="text-text-sidebar transition-colors hover:text-white"
+          title="Çıkış Yap"
+          @click="handleLogout"
+        >
+          ⎋
+        </button>
+      </div>
+      <button
+        v-if="ui.sidebarCollapsed"
+        class="mt-1 w-full rounded-md px-3 py-2 text-center text-sm text-text-sidebar transition-colors hover:bg-white/10 hover:text-white"
+        title="Çıkış Yap"
+        @click="handleLogout"
+      >
+        ⎋
+      </button>
+    </div>
   </aside>
 </template>

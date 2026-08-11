@@ -1,31 +1,29 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as authApi from '@/lib/api/auth'
+import {
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  setTokens,
+} from '@/lib/api/tokens'
 import type { User } from '@/lib/types/auth'
-
-const ACCESS_TOKEN_KEY = 'access_token'
-const REFRESH_TOKEN_KEY = 'refresh_token'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
-  const accessToken = ref<string | null>(localStorage.getItem(ACCESS_TOKEN_KEY))
-  const refreshToken = ref<string | null>(localStorage.getItem(REFRESH_TOKEN_KEY))
+  const hasToken = ref<boolean>(getAccessToken() !== null)
 
-  const isAuthenticated = computed(() => accessToken.value !== null)
+  const isAuthenticated = computed(() => hasToken.value)
 
-  function setTokens(access: string, refresh: string): void {
-    accessToken.value = access
-    refreshToken.value = refresh
-    localStorage.setItem(ACCESS_TOKEN_KEY, access)
-    localStorage.setItem(REFRESH_TOKEN_KEY, refresh)
+  function persistTokens(access: string, refresh: string): void {
+    setTokens(access, refresh)
+    hasToken.value = true
   }
 
-  function clearTokens(): void {
-    accessToken.value = null
-    refreshToken.value = null
+  function reset(): void {
+    clearTokens()
+    hasToken.value = false
     user.value = null
-    localStorage.removeItem(ACCESS_TOKEN_KEY)
-    localStorage.removeItem(REFRESH_TOKEN_KEY)
   }
 
   async function login(
@@ -34,8 +32,8 @@ export const useAuthStore = defineStore('auth', () => {
     rememberMe: boolean,
   ): Promise<void> {
     const tokens = await authApi.login(email, password, rememberMe)
-    setTokens(tokens.access_token, tokens.refresh_token)
-    user.value = await authApi.me(tokens.access_token)
+    persistTokens(tokens.access_token, tokens.refresh_token)
+    user.value = await authApi.me()
   }
 
   async function register(email: string, password: string): Promise<void> {
@@ -43,41 +41,30 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout(): Promise<void> {
-    if (refreshToken.value) {
-      await authApi.logout(refreshToken.value).catch(() => undefined)
+    const refreshToken = getRefreshToken()
+    if (refreshToken) {
+      await authApi.logout(refreshToken).catch(() => undefined)
     }
-    clearTokens()
+    reset()
   }
 
   async function restoreSession(): Promise<void> {
-    if (!accessToken.value) return
+    if (!getAccessToken()) return
     try {
-      user.value = await authApi.me(accessToken.value)
+      // client 401'de otomatik refresh dener; başarısızsa token temizlenir
+      user.value = await authApi.me()
+      hasToken.value = getAccessToken() !== null
     } catch {
-      if (refreshToken.value) {
-        try {
-          const tokens = await authApi.refresh(refreshToken.value)
-          setTokens(tokens.access_token, tokens.refresh_token)
-          user.value = await authApi.me(tokens.access_token)
-          return
-        } catch {
-          // refresh de başarısız oldu, oturumu temizle
-        }
-      }
-      clearTokens()
+      reset()
     }
   }
 
   return {
     user,
-    accessToken,
-    refreshToken,
     isAuthenticated,
     login,
     register,
     logout,
     restoreSession,
-    setTokens,
-    clearTokens,
   }
 })

@@ -120,7 +120,25 @@ finans-paneli/
 
 ---
 
-## Faz 1 — Çalışan MVP (Gün 1–11)
+## Sayfa & Navigasyon Yapısı
+
+Sidebar gruplu ve collapsible (daraltıldığında yalnızca ikonlar). Gruplar ince çizgiyle ayrılır.
+
+- **Para Yönetimi:** Gelirler · Giderler · Hesaplar · Kartlar
+- **Planlama:** Hedefler · Bütçe · Abonelikler
+- **Analiz:** Yatırımlar · Raporlar
+- **Sistem:** Bildirimler · Profil · Ayarlar
+
+Ayrıca en üstte Dashboard (grupsuz), en altta kullanıcı avatarı + isim + dropdown.
+
+**Gelirler / Giderler / İşlemler ayrımı:**
+- **Gelirler:** gelir grafiği (aylık trend) + tekrarlayan gelir formu + gelir listesi
+- **Giderler:** gider grafiği + kategori dağılımı (pie) + toplu seçim / satır içi düzenleme / arama
+- **İşlemler:** tüm hareketleri (gelir + gider + transfer) listeler; tür / kategori / tarih filtresi. Transfer buradan görüntülenir ama **Hesaplar** sayfasından başlatılır.
+
+---
+
+## Faz 1 — Çalışan MVP (Gün 1–12)
 
 ### Gün 1 · Setup
 
@@ -165,13 +183,21 @@ finans-paneli/
 - Kart bazlı kategori dağılım grafiği (vue-echarts pie)
 - **Veri modelleme kararı (birlikte):** Parent transaction + child installments mı, single transaction + schedule table mı?
 
-### Gün 7 · Bütçe
+### Gün 7 · Bütçe + Finansal Hedefler
 
+**Bütçe:**
 - Category budget model
 - Progress hesabı
 - Rollover seçeneği (bu ay artan gelecek aya)
 - Aşım state (yeşil/sarı/kırmızı)
 - Bütçe vs gerçek harcama karşılaştırma grafiği (vue-echarts bar)
+
+**Finansal Hedefler modülü:**
+- Goal model (hedef adı, hedef tutar, mevcut birikim, opsiyonel bağlı hesap)
+- İlerleme progress bar (yüzde + kalan tutar)
+- Tahmini bitiş tarihi (aylık ortalama birikim hızından hesaplanır)
+- Hedefe para ekleme/çıkarma (birikim hesabıyla ilişkilendirilebilir)
+- Örnek: "Tatil fonu — 20.000 ₺ / 50.000 ₺, tahmini bitiş Mart 2027"
 
 ### Gün 8 · Abonelikler
 
@@ -191,13 +217,28 @@ finans-paneli/
 - Varlık dağılım grafiği (vue-echarts pie)
 - Rate limiting + fallback (API çökerse cached değer kullanılır)
 
-### Gün 11 · Dashboard + Raporlar temel
+### Gün 11–12 · Dashboard + Raporlar + Profil + Bildirimler
 
+> Yoğun bir gün; Profil/Bildirimler gerekirse Gün 12 sabahına taşabilir. Faz 2'nin özel feature'ları (Gün 12–15) kendi günlerinde sabit kalır.
+
+**Dashboard + Raporlar:**
 - KPI kartları (toplam bakiye, ay gelir/gider, tasarruf oranı, delta göstergesi)
 - Kural tabanlı Finansal Sağlık Skoru (5 metriğin ağırlıklı ortalaması, 0-100)
 - Dashboard grafikleri: Gelir-Gider bar + Kategori pie
 - Yaklaşan ödemeler feed
 - Raporlar sayfası: aylık karşılaştırma, kategori dağılımı, 12 ay trend (line)
+
+**Profil sayfası:**
+- Ad, email görüntüleme/düzenleme
+- Para birimi tercihi (varsayılan TRY)
+- Şifre değiştirme (mevcut şifre + yeni şifre)
+- Sidebar altında avatar + isim + dropdown (Profil / Ayarlar / Çıkış)
+
+**Bildirimler sayfası:**
+- Notification model (tip, başlık, mesaj, okundu, tarih)
+- Liste görünümü, okundu/okunmadı badge
+- Bildirim kaynakları: bütçe aşımı, yaklaşan ödeme, deneme sonu, hedef tamamlandı
+- Sidebar'da okunmamış sayısı badge'i
 
 **Faz 1 sonu:** Uygulama uçtan uca çalışıyor. Deploy edilebilir durumda.
 
@@ -221,13 +262,19 @@ finans-paneli/
 - TCMB EVDS API entegrasyonu (TÜFE)
 - Raporlarda "reel vs nominal" toggle ("Geçen yıl 10.000 ₺, bu yıl 14.000 ₺ — reel olarak aynı")
 
-### Gün 14 · Aylık Kapanış + Polish
+### Gün 14 · Aylık Kapanış + Ayarlar + Polish
 
 - Ay bitiminde tetiklenen modal ("Bu ay Xk harcadın, bütçenin %Y'si. Şu 3 kategoride sınırı aştın. Gelecek ay güncellemek ister misin?")
+
+**Ayarlar sayfası:**
+- Dark mode toggle (tema tercihi kalıcı)
+- CSV export (işlemleri dışa aktar)
+- Veri silme (tüm işlemleri / hesabı sıfırlama, onay modalı ile)
+
+**Polish:**
 - Her modül için boş durum tasarımı
 - Skeleton loading state'leri
 - Toast notification'lar
-- Dark mode toggle
 - Demo modu (seed data script)
 - Responsive kontrol
 
@@ -250,6 +297,7 @@ Bu kararlar geldiği günde birlikte konuşulacak:
 1. **Transfer modeli (Gün 3-4):** İki yaklaşımdan hangisi?
    - A) 2 Transaction row (kaynak hesaptan expense, hedef hesaba income), aralarında `transfer_group_id`
    - B) Ayrı Transfer tablosu (from_account, to_account, amount)
+   - ✅ **KARAR (2026-08-10): A seçildi.** Transfer = kaynak hesapta expense + hedef hesapta income, ortak `transfer_group_id` (UUID) ile bağlanır. Her şey tek Transaction tablosunda → bakiye/liste sorguları basit. Gelir-gider raporlarında `transfer_group_id IS NOT NULL` olanlar hariç tutulur (transfer gerçek gelir/gider değil).
 
 2. **Taksit modeli (Gün 5-6):** İki yaklaşımdan hangisi?
    - A) Parent transaction + N child installment record
@@ -258,6 +306,7 @@ Bu kararlar geldiği günde birlikte konuşulacak:
 3. **Bakiye hesabı (Gün 3-4):** İki yaklaşımdan hangisi?
    - A) Account.balance kolonu, her transaction'da güncelleniyor
    - B) Her istekte transaction'lardan hesaplanıyor (event sourcing benzeri)
+   - ✅ **KARAR (2026-08-10): B seçildi.** Account tablosunda `balance` kolonu YOK. Bakiye = o hesabın transaction'larının `SUM(income) - SUM(expense)` ile anlık hesaplanır (opsiyonel `starting_balance` başlangıç bakiyesi eklenir). Bakiye her zaman doğru, tutarsızlık imkansız. Bu ölçekte performans sorunu yok.
 
 Her karar için trade-off'lar birlikte tartışılacak, sonra `PLAN.md`'ye eklenecek.
 

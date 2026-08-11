@@ -1,10 +1,38 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import auth, health
+from app.db import SessionLocal
+from app.jobs.recurring import process_due_recurring
+from app.jobs.scheduler import shutdown_scheduler, start_scheduler
+from app.routers import (
+    accounts,
+    auth,
+    categories,
+    health,
+    recurring,
+    transactions,
+)
+from app.services.seed import seed_predefined_categories
 
-app = FastAPI(title="Finans Paneli API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db = SessionLocal()
+    try:
+        # Predefined kategorileri ekle + açılışta geride kalan recurring'leri yakala
+        seed_predefined_categories(db)
+        process_due_recurring(db)
+    finally:
+        db.close()
+    start_scheduler()
+    yield
+    shutdown_scheduler()
+
+
+app = FastAPI(title="Finans Paneli API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -16,3 +44,7 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(accounts.router)
+app.include_router(categories.router)
+app.include_router(transactions.router)
+app.include_router(recurring.router)

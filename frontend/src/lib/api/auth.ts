@@ -5,6 +5,7 @@ export function register(email: string, password: string): Promise<User> {
   return apiFetch<User>('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
+    auth: false,
   })
 }
 
@@ -16,13 +17,7 @@ export function login(
   return apiFetch<TokenResponse>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password, remember_me: rememberMe }),
-  })
-}
-
-export function refresh(refreshToken: string): Promise<TokenResponse> {
-  return apiFetch<TokenResponse>('/api/auth/refresh', {
-    method: 'POST',
-    body: JSON.stringify({ refresh_token: refreshToken }),
+    auth: false,
   })
 }
 
@@ -30,11 +25,10 @@ export function logout(refreshToken: string): Promise<void> {
   return apiFetch<void>('/api/auth/logout', {
     method: 'POST',
     body: JSON.stringify({ refresh_token: refreshToken }),
+    auth: false,
   })
 }
 
-export function me(accessToken: string): Promise<User> {
-  return apiFetch<User>('/api/auth/me', {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  })
+export function me(): Promise<User> {
+  return apiFetch<User>('/api/auth/me')
 }

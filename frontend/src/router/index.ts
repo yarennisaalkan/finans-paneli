@@ -14,6 +14,26 @@ const router = createRouter({
           name: 'dashboard',
           component: () => import('@/views/DashboardView.vue'),
         },
+        {
+          path: 'gelirler',
+          name: 'income',
+          component: () => import('@/views/GelirlerView.vue'),
+        },
+        {
+          path: 'giderler',
+          name: 'expenses',
+          component: () => import('@/views/GiderlerView.vue'),
+        },
+        {
+          path: 'hesaplar',
+          name: 'accounts',
+          component: () => import('@/views/AccountsView.vue'),
+        },
+        {
+          path: 'islemler',
+          name: 'transactions',
+          component: () => import('@/views/TransactionsView.vue'),
+        },
       ],
     },
     {

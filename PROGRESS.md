@@ -51,6 +51,25 @@ Her gün için:
 
 <!-- Yeni günler buraya, en yenisi en üste -->
 
+## Gün 3-4 — 2026-08-11
+**Yapıldı:**
+- Veri modelleme kararları: Transfer = 2 Transaction satırı (transfer_group_id), Bakiye = her istekte hesaplama (PLAN.md'ye işlendi)
+- Backend: Account CRUD + anlık bakiye, Category + seed, Transaction CRUD + filtreler, transfer endpoint, kural tabanlı kategorizasyon, recurring + APScheduler cron
+- Gelir kategorileri (Maaş/Freelance/Kira Geliri/Faiz/Diğer) + gider Kira; seed "reconcile" (eski gelir temizlendi); kategorizasyon tür-duyarlı
+- Frontend: Gelirler (grafik+tekrarlayan gelir), Giderler (grafik+kategori pie+toplu seçim+satır içi düzenleme+arama), İşlemler (tümü listesi, tür/kategori/tarih filtresi), Hesaplar (transfer buraya taşındı)
+- Gruplu collapsible sidebar (Para Yönetimi/Planlama/Analiz/Sistem, ileriki sayfalar "yakında"), TR para/tarih formatı, vue-echarts grafikler
+- Bakiye tutarlılığı script ile doğrulandı; tüm akışlar tarayıcıda test edildi
+- PLAN.md: Hedefler (Gün 7), Profil+Bildirimler (Gün 11-12), Ayarlar (Gün 14), gün kaydırma, navigasyon yapısı bölümü
+
+**Bloke / Not:**
+- `passlib`→`bcrypt` (Py 3.13 uyumu), SQLite tz-naive datetime düzeltmesi (Gün 2'den taşındı)
+- Pydantic'te `date` alanı `date` tipini gölgeliyordu → `datetime.date` kullanıldı
+- Sidebar collapse test ortamında 224px'te takılı göründü ama gerçek tarayıcıda 64px'e iniyor (Browser pane görünmediği için CSS transition ilerlemiyor — test artefaktı)
+- API client'a otomatik JWT header + 401'de refresh-retry eklendi
+
+**Sonraki:**
+- Gün 5-6: Kartlar + Taksit (Card modeli, limit takibi, taksit takvimi). Bu günde taksit modeli kararı gelecek.
+
 ## Gün 2 — 2026-08-10
 **Yapıldı:**
 - RefreshToken modeli (jti, expires_at, revoked, remember_me) + migration — DB-tracked rotation

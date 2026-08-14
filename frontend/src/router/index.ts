@@ -54,6 +54,11 @@ const router = createRouter({
           name: 'budget',
           component: () => import('@/views/ButceView.vue'),
         },
+        {
+          path: 'abonelikler',
+          name: 'subscriptions',
+          component: () => import('@/views/AbonelikView.vue'),
+        },
       ],
     },
     {

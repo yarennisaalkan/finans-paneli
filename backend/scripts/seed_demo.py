@@ -26,6 +26,7 @@ from app.models.category import Category  # noqa: E402
 from app.models.goal import Goal  # noqa: E402
 from app.models.goal_contribution import GoalContribution  # noqa: E402
 from app.models.recurring_transaction import RecurringTransaction  # noqa: E402
+from app.models.subscription import Subscription  # noqa: E402
 from app.models.transaction import Transaction  # noqa: E402
 from app.models.user import User  # noqa: E402
 from app.services.card_statement import advance_due_date, due_date_for_purchase  # noqa: E402
@@ -163,11 +164,6 @@ db.commit()
 
 # ── Tekrarlayan işlemler ──
 db.add(RecurringTransaction(
-    user_id=user.id, account_id=vadesiz.id, category_id=cat["abonelik"].id,
-    type="expense", amount=Decimal("149.99"), frequency="monthly",
-    next_due_date=date(2026, 9, 1), note="Netflix", merchant="Netflix",
-))
-db.add(RecurringTransaction(
     user_id=user.id, account_id=birikim.id, category_id=cat["kira-geliri"].id,
     type="income", amount=Decimal("7500"), frequency="monthly",
     next_due_date=date(2026, 9, 1), note="Daire kira geliri",
@@ -197,9 +193,28 @@ db.refresh(goal)
 db.add(GoalContribution(goal_id=goal.id, amount=Decimal("8000"), date=date(2026, 4, 14), note="İlk birikim"))
 db.add(GoalContribution(goal_id=goal.id, amount=Decimal("8000"), date=date(2026, 8, 14), note="Ağustos"))
 db.commit()
+
+# ── Abonelikler ──
+# Netflix: geçmişten başlıyor, ilk açılışta cron birkaç ay fatura keser
+db.add(Subscription(
+    user_id=user.id, name="Netflix", amount=Decimal("149.99"), billing_cycle="monthly",
+    next_billing_date=date(2026, 5, 1), account_id=vadesiz.id, category_id=cat["abonelik"].id,
+))
+# Spotify: kartla ödeniyor
+db.add(Subscription(
+    user_id=user.id, name="Spotify", amount=Decimal("59.99"), billing_cycle="monthly",
+    next_billing_date=date(2026, 6, 14), card_id=card.id, category_id=cat["abonelik"].id,
+))
+# Disney+: deneme süresinde, yakında ücretli olacak
+db.add(Subscription(
+    user_id=user.id, name="Disney+", amount=Decimal("89.99"), billing_cycle="monthly",
+    next_billing_date=date(2026, 8, 21), trial_end_date=date(2026, 8, 21),
+    account_id=vadesiz.id, category_id=cat["abonelik"].id,
+))
+db.commit()
 db.close()
 
 print(
     "Seed tamamlandı: 2 hesap, 6 ay gelir/gider, 1 kart (12 taksitli + tek çekim + kısmi ödeme), "
-    "2 tekrarlayan işlem, 3 bütçe (aşım/uyarı/rollover), 1 finansal hedef."
+    "1 tekrarlayan işlem, 3 bütçe (aşım/uyarı/rollover), 1 finansal hedef, 3 abonelik (biri deneme süresinde)."
 )

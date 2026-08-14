@@ -51,6 +51,21 @@ Her gün için:
 
 <!-- Yeni günler buraya, en yenisi en üste -->
 
+## Gün 8 — 2026-08-15
+**Yapıldı:**
+- Karar: Abonelikler ayrı Subscription tablosu (RecurringTransaction'dan bağımsız, kendi cron'u) — PLAN.md'ye işlendi
+- Subscription modeli + yenileme cron'u (RecurringTransaction'daki catch-up mantığının aynısı)
+- Yıllık toplam maliyet hesabı, deneme sonu takibi ("N gün sonra ücretli olacak")
+- Bütçeye otomatik yansıma ekstra kod gerektirmedi — abonelik faturaları normal kategori bazlı Transaction, Gün 7'deki bütçe sistemi otomatik görüyor
+- Frontend: Abonelikler sayfası (aktif/pasif ayrımı, deneme rozetleri, hesap/kart seçimli form)
+- Demo seed'e 3 abonelik eklendi (Netflix/hesap, Spotify/kart, Disney+/deneme süresinde)
+
+**Bloke / Not:**
+- Yok
+
+**Sonraki:**
+- Gün 9-10: Yatırım + Dış API'ler (TCMB, goldapi.io, CoinGecko)
+
 ## Gün 7 — 2026-08-14
 **Yapıldı:**
 - Karar: Finansal Hedef ilerlemesi bağımsız sayı (GoalContribution toplamı), hesap bakiyesine bağlı değil — PLAN.md'ye işlendi

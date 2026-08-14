@@ -59,7 +59,7 @@ const groups: NavGroup[] = [
     items: [
       { label: 'Hedefler', to: '/hedefler', icon: markRaw(Target), ready: true },
       { label: 'Bütçe', to: '/butce', icon: markRaw(PiggyBank), ready: true },
-      { label: 'Abonelikler', to: '/abonelikler', icon: markRaw(Repeat), ready: false },
+      { label: 'Abonelikler', to: '/abonelikler', icon: markRaw(Repeat), ready: true },
     ],
   },
   {

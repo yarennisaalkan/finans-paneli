@@ -7,6 +7,7 @@ from app.config import settings
 from app.db import SessionLocal
 from app.jobs.recurring import process_due_recurring
 from app.jobs.scheduler import shutdown_scheduler, start_scheduler
+from app.jobs.subscriptions import process_due_subscriptions
 from app.routers import (
     accounts,
     auth,
@@ -16,6 +17,7 @@ from app.routers import (
     goals,
     health,
     recurring,
+    subscriptions,
     transactions,
 )
 from app.services.seed import seed_predefined_categories
@@ -25,9 +27,10 @@ from app.services.seed import seed_predefined_categories
 async def lifespan(app: FastAPI):
     db = SessionLocal()
     try:
-        # Predefined kategorileri ekle + açılışta geride kalan recurring'leri yakala
+        # Predefined kategorileri ekle + açılışta geride kalan recurring/abonelikleri yakala
         seed_predefined_categories(db)
         process_due_recurring(db)
+        process_due_subscriptions(db)
     finally:
         db.close()
     start_scheduler()
@@ -54,3 +57,4 @@ app.include_router(recurring.router)
 app.include_router(cards.router)
 app.include_router(budgets.router)
 app.include_router(goals.router)
+app.include_router(subscriptions.router)

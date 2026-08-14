@@ -317,6 +317,11 @@ Bu kararlar geldiği günde birlikte konuşulacak:
    - B) Hesaba bağlı (otomatik) — ilerleme = bağlı Birikim hesabının güncel bakiyesi, "para ekle" gerçek bir Transaction yaratır
    - ✅ **KARAR (2026-08-14): A seçildi.** Goal kendi `current_amount` kolonunu tutar, "para ekle/çıkar" sadece bu sayıyı değiştirir (GoalContribution kayıtları ile — tarih bazlı geçmiş, tahmini bitiş tarihi hesaplamak için gerekli). Hiçbir Account/Transaction etkilenmez. Basit, hesaplarla karışmaz; opsiyonel `linked_account_id` sadece görüntüleme amaçlı ("bu hedef Birikim hesabımla ilişkili" notu), bakiyeyi otomatik yansıtmaz.
 
+5. **Abonelik modeli (Gün 8):** İki yaklaşımdan hangisi?
+   - A) Ayrı Subscription tablosu (kendi cron'u)
+   - B) RecurringTransaction'ı `is_subscription`/`trial_end_date` kolonlarıyla genişlet
+   - ✅ **KARAR (2026-08-15): A seçildi.** Subscription kendi tablosu: isim, tutar, billing_cycle (monthly/yearly), next_billing_date, trial_end_date (opsiyonel), account_id/card_id (tam biri dolu), category_id, is_active. Kendi cron'u RecurringTransaction'ın tarih ilerletme yardımcılarını (`date_utils.add_months`) paylaşır ama ayrı çalışır. "Yıllık toplam maliyet" ve "deneme sonu 14 gün kaldı" gibi abonelik'e özgü hesaplamalar genel amaçlı RecurringTransaction tablosunu kirletmeden temiz kalır.
+
 Her karar için trade-off'lar birlikte tartışılacak, sonra `PLAN.md`'ye eklenecek.
 
 ---

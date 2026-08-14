@@ -3,10 +3,17 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import BarChart from '@/components/charts/BarChart.vue'
 import PieChart from '@/components/charts/PieChart.vue'
 import TransactionFormModal from '@/components/TransactionFormModal.vue'
+import { useBulkSelection } from '@/composables/useBulkSelection'
 import * as txApi from '@/lib/api/transactions'
-import { categoryDistribution, monthlyTotals, sumByType } from '@/lib/business/summary'
+import {
+  availableMonths,
+  categoryDistribution,
+  filterByMonth,
+  monthlyTotals,
+  sumByType,
+} from '@/lib/business/summary'
 import type { Transaction } from '@/lib/types/transaction'
-import { formatDate, formatMoney } from '@/lib/utils/format'
+import { formatDate, formatMoney, formatMonth } from '@/lib/utils/format'
 import { useAccountsStore } from '@/stores/useAccountsStore'
 import { useCategoriesStore } from '@/stores/useCategoriesStore'
 
@@ -17,22 +24,38 @@ const expenses = ref<Transaction[]>([])
 const loading = ref(false)
 const search = ref('')
 
-const monthly = computed(() => monthlyTotals(expenses.value, 'expense', 6))
-const distribution = computed(() => categoryDistribution(expenses.value, 'expense'))
-const total = computed(() => sumByType(expenses.value, 'expense'))
+// '' = tüm zamanlar, aksi halde "YYYY-MM"
+const selectedMonth = ref('')
+const months = computed(() => availableMonths(expenses.value))
+const filtered = computed(() =>
+  selectedMonth.value ? filterByMonth(expenses.value, selectedMonth.value) : expenses.value,
+)
 
-function accountName(id: number): string {
-  return accountsStore.accounts.find((a) => a.id === id)?.name ?? '—'
+const monthly = computed(() => monthlyTotals(expenses.value, 'expense', 6))
+const distribution = computed(() => categoryDistribution(filtered.value, 'expense'))
+const total = computed(() => sumByType(filtered.value, 'expense'))
+
+function sourceName(tx: Transaction): string {
+  if (tx.account_id != null) {
+    return accountsStore.accounts.find((a) => a.id === tx.account_id)?.name ?? '—'
+  }
+  if (tx.card_id != null) return 'Kart'
+  return '—'
 }
 
 async function loadExpenses(): Promise<void> {
   loading.value = true
   try {
-    expenses.value = await txApi.listTransactions({
+    const result = await txApi.listTransactions({
       type: 'expense',
       exclude_transfers: true,
       search: search.value || undefined,
     })
+    // Taksit parent satırları ve kart ödemeleri görüntüleme amaçlı/borç kapama —
+    // gerçek gider değiller, toplamlara/listeye dahil edilmez
+    expenses.value = result.filter(
+      (t) => t.installment_count === null && t.card_payment_id === null,
+    )
   } finally {
     loading.value = false
   }
@@ -45,28 +68,12 @@ watch(search, () => {
 })
 
 // ── Toplu seçim ──
-const selected = ref<Set<number>>(new Set())
-const allSelected = computed(
-  () => expenses.value.length > 0 && selected.value.size === expenses.value.length,
-)
-function toggleAll(): void {
-  if (allSelected.value) {
-    selected.value = new Set()
-  } else {
-    selected.value = new Set(expenses.value.map((t) => t.id))
-  }
-}
-function toggleOne(id: number): void {
-  const next = new Set(selected.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
-  selected.value = next
-}
+const { selected, allSelected, toggleAll, toggleOne, clear } = useBulkSelection(filtered)
 async function bulkDelete(): Promise<void> {
   if (selected.value.size === 0) return
   if (!confirm(`${selected.value.size} gider silinecek. Emin misin?`)) return
   await Promise.all([...selected.value].map((id) => txApi.deleteTransaction(id)))
-  selected.value = new Set()
+  clear()
   await Promise.all([loadExpenses(), accountsStore.fetch()])
 }
 
@@ -118,20 +125,29 @@ onMounted(async () => {
 
 <template>
   <div class="p-6">
-    <div class="mb-6 flex items-center justify-between">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl font-semibold text-text-primary">Giderler</h1>
         <p class="mt-1 text-sm text-text-secondary">
-          Toplam gider:
+          Toplam gider{{ selectedMonth ? ` (${formatMonth(selectedMonth)})` : '' }}:
           <span class="font-medium text-expense">{{ formatMoney(total) }}</span>
         </p>
       </div>
-      <button
-        class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
-        @click="formOpen = true"
-      >
-        + Yeni Gider
-      </button>
+      <div class="flex items-center gap-2">
+        <select
+          v-model="selectedMonth"
+          class="rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
+        >
+          <option value="">Tüm zamanlar</option>
+          <option v-for="m in months" :key="m" :value="m">{{ formatMonth(m) }}</option>
+        </select>
+        <button
+          class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+          @click="formOpen = true"
+        >
+          + Yeni Gider
+        </button>
+      </div>
     </div>
 
     <!-- Grafikler -->
@@ -145,7 +161,9 @@ onMounted(async () => {
         />
       </div>
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-        <h2 class="mb-3 text-sm font-medium text-text-secondary">Kategori Dağılımı</h2>
+        <h2 class="mb-3 text-sm font-medium text-text-secondary">
+          Kategori Dağılımı{{ selectedMonth ? ` — ${formatMonth(selectedMonth)}` : '' }}
+        </h2>
         <PieChart :data="distribution" />
       </div>
     </div>
@@ -184,7 +202,7 @@ onMounted(async () => {
         </thead>
         <tbody>
           <tr
-            v-for="tx in expenses"
+            v-for="tx in filtered"
             :key="tx.id"
             class="border-b border-border last:border-0 hover:bg-bg-hover"
           >
@@ -205,7 +223,7 @@ onMounted(async () => {
                   class="w-full rounded border border-border bg-bg-primary px-2 py-1 text-text-primary outline-none focus:border-accent"
                 />
               </td>
-              <td class="px-4 py-3 text-text-primary">{{ accountName(tx.account_id) }}</td>
+              <td class="px-4 py-3 text-text-primary">{{ sourceName(tx) }}</td>
               <td class="px-4 py-2">
                 <select
                   v-model="editForm.category_id"
@@ -242,7 +260,7 @@ onMounted(async () => {
             <!-- Normal görünüm -->
             <template v-else>
               <td class="px-4 py-3 text-text-secondary">{{ formatDate(tx.date) }}</td>
-              <td class="px-4 py-3 text-text-primary">{{ accountName(tx.account_id) }}</td>
+              <td class="px-4 py-3 text-text-primary">{{ sourceName(tx) }}</td>
               <td class="px-4 py-3">
                 <span
                   v-if="tx.category"
@@ -265,7 +283,7 @@ onMounted(async () => {
               </td>
             </template>
           </tr>
-          <tr v-if="expenses.length === 0 && !loading">
+          <tr v-if="filtered.length === 0 && !loading">
             <td colspan="7" class="px-4 py-10 text-center text-text-secondary">
               Gider bulunamadı.
             </td>

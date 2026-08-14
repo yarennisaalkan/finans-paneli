@@ -51,6 +51,42 @@ Her gün için:
 
 <!-- Yeni günler buraya, en yenisi en üste -->
 
+## Gün 7 — 2026-08-14
+**Yapıldı:**
+- Karar: Finansal Hedef ilerlemesi bağımsız sayı (GoalContribution toplamı), hesap bakiyesine bağlı değil — PLAN.md'ye işlendi
+- Bütçe: kategori bazlı aylık limit, runtime hesaplama (Account bakiyesiyle aynı "her istekte hesapla" mantığı), rollover (önceki ayın kalanı tek seviye ekleniyor), 3 durumlu aşım (normal/uyarı ≥%80/aşıldı ≥%100)
+- Finansal Hedefler: GoalContribution ile bağımsız birikim takibi, aylık ortalama hıza göre tahmini bitiş tarihi, opsiyonel görüntüleme-amaçlı hesap ilişkilendirme
+- Frontend: Bütçe sayfası (progress bar + karşılaştırma grafiği), Hedefler sayfası (progress bar + para ekle/çıkar + tahmini bitiş)
+- Bug düzeltme: `BarChart.vue`'ya geçirilen `var(--income)` gibi CSS-variable renkleri echarts canvas'ta çözülemiyordu (Gelirler/Giderler grafiklerini de sessizce etkiliyordu) — `resolveColor()` ile düzeltildi
+- Demo seed script'e 3 bütçe (aşım/uyarı/rollover) + 1 hedef eklendi
+- Backend testleri: aşım/uyarı eşikleri, rollover hesabı, tahmini bitiş tarihi — hepsi curl ile doğrulandı
+
+**Bloke / Not:**
+- Yok
+
+**Sonraki:**
+- Gün 8: Abonelikler (Subscription model, yenileme cron, yıllık maliyet, deneme sonu takibi)
+
+## Gün 5-6 — 2026-08-14
+**Yapıldı:**
+- Karar: Taksit modeli Parent+N child Transaction (transfer kararıyla tutarlı) — PLAN.md'ye işlendi
+- Card + CardPayment modelleri, Transaction'a card_id/installment_*/card_payment_id kolonları, account_id nullable
+- Ekstre kesim/son ödeme tarihi hesaplama servisi, taksit kuruş bölünmesi (son taksit kalanı üstleniyor)
+- Kart borcu = harcamalar (parent hariç) − ödemeler; limit = credit_limit − borç
+- Kritik düzeltme: kart ödemesi hem kendisi gider hem taksitler zaten gider sayıldığı için çifte sayım oluyordu — `card_payment_id` ile transfer gibi hariç tutuldu
+- Frontend: Kartlar listesi (borç/limit progress bar), kart detay (harcama listesi, taksit takvimi, devam eden taksitler, kategori pie), Gelirler/Giderler/İşlemler'e arama+toplu seçim+satır içi düzenleme (ortak `useBulkSelection` composable)
+- Sidebar kontrast bug'ı düzeltildi (opacity modifier CSS-variable renklerle çalışmıyordu — `--text-sidebar-faint` token eklendi), sidebar `sticky` yapıldı
+- Gelirler'e kategori pie chart + her iki sayfaya aylık filtre eklendi
+- Demo seed script'i yazıldı (6 ay gelir/gider, taksitli kart harcaması, tekrarlayan işlemler)
+- DB bir kez sıfırlandı (test verisiydi, gerçek veri yoktu)
+
+**Bloke / Not:**
+- Test sırasında login formunda bazen tıklamanın submit'i tetiklemediği görüldü (JS click ile çözüldü) — gerçek kullanımda sorun olursa tekrar bakılacak
+- SQLite batch mode'da isimsiz FK constraint hatası (birkaç migration'da elle isim verildi)
+
+**Sonraki:**
+- Gün 7: Bütçe + Finansal Hedefler
+
 ## Gün 3-4 — 2026-08-11
 **Yapıldı:**
 - Veri modelleme kararları: Transfer = 2 Transaction satırı (transfer_group_id), Bakiye = her istekte hesaplama (PLAN.md'ye işlendi)

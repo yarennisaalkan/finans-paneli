@@ -5,7 +5,7 @@ import AppSidebar from '@/components/layout/AppSidebar.vue'
 <template>
   <div class="flex min-h-screen bg-bg-primary">
     <AppSidebar />
-    <main class="flex-1 overflow-y-auto">
+    <main class="min-w-0 flex-1">
       <RouterView />
     </main>
   </div>

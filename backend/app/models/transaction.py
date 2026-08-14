@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -13,7 +13,13 @@ class Transaction(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
+    # Tam olarak biri dolu olmalı: hesap hareketi (account_id) ya da kart hareketi (card_id)
+    account_id: Mapped[int | None] = mapped_column(
+        ForeignKey("accounts.id"), nullable=True, index=True
+    )
+    card_id: Mapped[int | None] = mapped_column(
+        ForeignKey("cards.id"), nullable=True, index=True
+    )
     category_id: Mapped[int | None] = mapped_column(
         ForeignKey("categories.id"), nullable=True
     )
@@ -26,6 +32,19 @@ class Transaction(Base):
     # Transfer çiftini bağlar; NULL = normal gelir/gider, dolu = transfer bacağı
     transfer_group_id: Mapped[str | None] = mapped_column(
         String(36), nullable=True, index=True
+    )
+    # Taksit: parent = installment_count dolu + installment_parent_id NULL (görüntüleme amaçlı,
+    # toplam tutarı taşır, harcama/bakiye toplamlarından hariç tutulur — bkz. services/balance.py).
+    # child = installment_parent_id dolu + installment_no dolu (gerçek harcama satırı).
+    installment_parent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("transactions.id"), nullable=True, index=True
+    )
+    installment_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    installment_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Bu satır bir kart ödemesiyse dolu — gerçek gider değil, borç kapamadır
+    # (transfer gibi), gelir/gider toplamlarından hariç tutulur.
+    card_payment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("card_payments.id"), nullable=True, index=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)

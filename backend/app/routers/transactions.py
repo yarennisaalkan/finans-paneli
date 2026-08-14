@@ -17,7 +17,7 @@ from app.schemas.transaction import (
     TransactionUpdate,
     TransferCreate,
 )
-from app.services.categorization import categorize
+from app.services.categorization import auto_category_id
 
 router = APIRouter(prefix="/api/transactions", tags=["transactions"])
 
@@ -35,27 +35,6 @@ def _assert_category_valid(db: Session, user: User, category_id: int) -> None:
         category.user_id is not None and category.user_id != user.id
     ):
         raise HTTPException(status_code=404, detail="Kategori bulunamadı")
-
-
-def _auto_category_id(db: Session, tx_type: str, merchant: str | None, note: str | None) -> int | None:
-    """merchant/note metninden, yalnızca işlem türüyle uyuşan kategoriler arasında tahmin yapar."""
-    # Bu türe (income/expense) ait predefined slug'ları topla
-    allowed = set(
-        db.execute(
-            select(Category.slug).where(
-                Category.user_id.is_(None), Category.kind == tx_type
-            )
-        ).scalars().all()
-    )
-    slug = categorize(merchant, allowed) or categorize(note, allowed)
-    if slug is None:
-        return None
-    category = db.execute(
-        select(Category).where(
-            Category.slug == slug, Category.user_id.is_(None)
-        )
-    ).scalar_one_or_none()
-    return category.id if category is not None else None
 
 
 @router.get("", response_model=list[TransactionResponse])
@@ -106,7 +85,7 @@ def create_transaction(
     if category_id is not None:
         _assert_category_valid(db, user, category_id)
     else:
-        category_id = _auto_category_id(db, data.type, data.merchant, data.note)
+        category_id = auto_category_id(db, data.type, data.merchant, data.note)
 
     transaction = Transaction(
         user_id=user.id,

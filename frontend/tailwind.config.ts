@@ -17,7 +17,10 @@ export default {
           primary: 'var(--text-primary)',
           secondary: 'var(--text-secondary)',
           muted: 'var(--text-muted)',
-          sidebar: 'var(--text-sidebar)',
+          sidebar: {
+            DEFAULT: 'var(--text-sidebar)',
+            faint: 'var(--text-sidebar-faint)',
+          },
         },
         accent: {
           DEFAULT: 'var(--accent)',

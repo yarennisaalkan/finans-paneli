@@ -4,7 +4,8 @@ export type TransactionType = 'income' | 'expense'
 
 export interface Transaction {
   id: number
-  account_id: number
+  account_id: number | null
+  card_id: number | null
   category_id: number | null
   category: Category | null
   type: TransactionType
@@ -13,6 +14,10 @@ export interface Transaction {
   note: string | null
   merchant: string | null
   transfer_group_id: string | null
+  installment_parent_id: number | null
+  installment_no: number | null
+  installment_count: number | null
+  card_payment_id: number | null
 }
 
 export interface TransactionCreateInput {

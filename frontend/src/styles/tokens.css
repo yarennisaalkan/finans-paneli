@@ -9,6 +9,7 @@
   --text-secondary: #64748B;
   --text-muted: #94A3B8;
   --text-sidebar: #CBD5E1;
+  --text-sidebar-faint: #94A3B8;
 
   /* Accent: Violet (fintech professional) */
   --accent: #7C3AED;
@@ -54,6 +55,7 @@
   --text-secondary: #94A3B8;
   --text-muted: #475569;
   --text-sidebar: #94A3B8;
+  --text-sidebar-faint: #64748B;
 
   /* Accent: Violet (koyu tema için açık ton) */
   --accent: #A78BFA;

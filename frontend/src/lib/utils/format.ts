@@ -26,6 +26,17 @@ export function formatDate(iso: string): string {
   return dateFormatter.format(new Date(year, month - 1, day))
 }
 
+const TR_MONTHS_LONG = [
+  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+]
+
+/** "2026-08" → "Ağustos 2026" */
+export function formatMonth(yearMonth: string): string {
+  const [year, month] = yearMonth.split('-').map(Number)
+  return `${TR_MONTHS_LONG[month - 1]} ${year}`
+}
+
 /** Bugünün tarihini YYYY-MM-DD olarak döndürür (input default'ları için) */
 export function todayISO(): string {
   const now = new Date()

@@ -10,7 +10,10 @@ from app.jobs.scheduler import shutdown_scheduler, start_scheduler
 from app.routers import (
     accounts,
     auth,
+    budgets,
+    cards,
     categories,
+    goals,
     health,
     recurring,
     transactions,
@@ -48,3 +51,6 @@ app.include_router(accounts.router)
 app.include_router(categories.router)
 app.include_router(transactions.router)
 app.include_router(recurring.router)
+app.include_router(cards.router)
+app.include_router(budgets.router)
+app.include_router(goals.router)

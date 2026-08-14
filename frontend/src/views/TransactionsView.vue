@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useBulkSelection } from '@/composables/useBulkSelection'
 import * as txApi from '@/lib/api/transactions'
 import type { Transaction } from '@/lib/types/transaction'
 import { formatDate, formatMoney } from '@/lib/utils/format'
@@ -22,8 +23,23 @@ const filters = reactive({
   date_to: '',
 })
 
-function accountName(id: number): string {
-  return accountsStore.accounts.find((a) => a.id === id)?.name ?? '—'
+function sourceName(tx: Transaction): string {
+  if (tx.account_id != null) {
+    return accountsStore.accounts.find((a) => a.id === tx.account_id)?.name ?? '—'
+  }
+  if (tx.card_id != null) return 'Kart'
+  return '—'
+}
+
+// Satır içi düzenleme/toplu silme sadece normal gelir-gider satırlarında güvenli;
+// transfer bacakları (eşleşmesi bozulur) ve taksit parent satırları (görüntüleme amaçlı) hariç
+function isEditable(tx: Transaction): boolean {
+  return tx.transfer_group_id === null && tx.installment_count === null
+}
+
+// Taksit parent satırları görüntüleme amaçlı — listede/toplamlarda hiç gösterilmez
+function withoutInstallmentParents(txs: Transaction[]): Transaction[] {
+  return txs.filter((t) => t.installment_count === null)
 }
 
 async function load(): Promise<void> {
@@ -41,13 +57,15 @@ async function load(): Promise<void> {
       const all = await txApi.listTransactions(base)
       transactions.value = all.filter((t) => t.transfer_group_id !== null)
     } else if (filters.type === 'income' || filters.type === 'expense') {
-      transactions.value = await txApi.listTransactions({
+      const result = await txApi.listTransactions({
         ...base,
         type: filters.type,
         exclude_transfers: true,
       })
+      transactions.value = withoutInstallmentParents(result)
     } else {
-      transactions.value = await txApi.listTransactions(base)
+      const result = await txApi.listTransactions(base)
+      transactions.value = withoutInstallmentParents(result)
     }
   } finally {
     loading.value = false
@@ -64,6 +82,46 @@ watch(
 )
 
 const allCategories = computed(() => categoriesStore.categories)
+
+// ── Toplu seçim (sadece düzenlenebilir satırlar seçilebilir) ──
+const editableTransactions = computed(() => transactions.value.filter(isEditable))
+const { selected, allSelected, toggleAll, toggleOne, clear } = useBulkSelection(editableTransactions)
+async function bulkDelete(): Promise<void> {
+  if (selected.value.size === 0) return
+  if (!confirm(`${selected.value.size} işlem silinecek. Emin misin?`)) return
+  await Promise.all([...selected.value].map((id) => txApi.deleteTransaction(id)))
+  clear()
+  await Promise.all([load(), accountsStore.fetch()])
+}
+
+// ── Satır içi düzenleme ──
+const editingId = ref<number | null>(null)
+const editForm = reactive({ amount: 0, date: '', note: '', category_id: '' as number | '' })
+
+function categoryOptionsFor(tx: Transaction) {
+  return tx.type === 'income' ? categoriesStore.incomeCategories : categoriesStore.expenseCategories
+}
+
+function startEdit(tx: Transaction): void {
+  editingId.value = tx.id
+  editForm.amount = Number(tx.amount)
+  editForm.date = tx.date
+  editForm.note = tx.note ?? ''
+  editForm.category_id = tx.category_id ?? ''
+}
+function cancelEdit(): void {
+  editingId.value = null
+}
+async function saveEdit(id: number): Promise<void> {
+  await txApi.updateTransaction(id, {
+    amount: editForm.amount,
+    date: editForm.date,
+    note: editForm.note || null,
+    category_id: editForm.category_id === '' ? null : editForm.category_id,
+  })
+  editingId.value = null
+  await Promise.all([load(), accountsStore.fetch()])
+}
 
 async function remove(tx: Transaction): Promise<void> {
   if (!confirm('Bu işlem silinecek. Emin misin?')) return
@@ -137,11 +195,23 @@ onMounted(async () => {
       />
     </div>
 
+    <div v-if="selected.size > 0" class="mb-3 flex justify-end">
+      <button
+        class="rounded-md bg-expense px-3 py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
+        @click="bulkDelete"
+      >
+        {{ selected.size }} seçili — Sil
+      </button>
+    </div>
+
     <!-- Liste -->
     <div class="overflow-x-auto rounded-lg border border-border bg-bg-card">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-border text-left text-text-muted">
+            <th class="px-4 py-3">
+              <input type="checkbox" :checked="allSelected" @change="toggleAll" />
+            </th>
             <th class="px-4 py-3 font-medium">Tarih</th>
             <th class="px-4 py-3 font-medium">Hesap</th>
             <th class="px-4 py-3 font-medium">Kategori</th>
@@ -156,38 +226,99 @@ onMounted(async () => {
             :key="tx.id"
             class="border-b border-border last:border-0 hover:bg-bg-hover"
           >
-            <td class="px-4 py-3 text-text-secondary">{{ formatDate(tx.date) }}</td>
-            <td class="px-4 py-3 text-text-primary">{{ accountName(tx.account_id) }}</td>
             <td class="px-4 py-3">
-              <span
-                v-if="tx.category"
-                class="inline-flex items-center gap-1.5 text-text-primary"
+              <input
+                v-if="isEditable(tx)"
+                type="checkbox"
+                :checked="selected.has(tx.id)"
+                @change="toggleOne(tx.id)"
+              />
+            </td>
+
+            <!-- Satır içi düzenleme modu -->
+            <template v-if="editingId === tx.id">
+              <td class="px-4 py-2">
+                <input
+                  v-model="editForm.date"
+                  type="date"
+                  class="w-full rounded border border-border bg-bg-primary px-2 py-1 text-text-primary outline-none focus:border-accent"
+                />
+              </td>
+              <td class="px-4 py-3 text-text-primary">{{ sourceName(tx) }}</td>
+              <td class="px-4 py-2">
+                <select
+                  v-model="editForm.category_id"
+                  class="w-full rounded border border-border bg-bg-primary px-2 py-1 text-text-primary outline-none focus:border-accent"
+                >
+                  <option value="">—</option>
+                  <option v-for="c in categoryOptionsFor(tx)" :key="c.id" :value="c.id">
+                    {{ c.name }}
+                  </option>
+                </select>
+              </td>
+              <td class="px-4 py-2">
+                <input
+                  v-model="editForm.note"
+                  class="w-full rounded border border-border bg-bg-primary px-2 py-1 text-text-primary outline-none focus:border-accent"
+                />
+              </td>
+              <td class="px-4 py-2">
+                <input
+                  v-model.number="editForm.amount"
+                  type="number"
+                  step="0.01"
+                  class="w-full rounded border border-border bg-bg-primary px-2 py-1 text-right text-text-primary outline-none focus:border-accent"
+                />
+              </td>
+              <td class="px-4 py-3 text-right">
+                <span class="flex justify-end gap-2">
+                  <button class="text-income transition-colors hover:opacity-80" @click="saveEdit(tx.id)">✓</button>
+                  <button class="text-text-muted transition-colors hover:text-expense" @click="cancelEdit">✗</button>
+                </span>
+              </td>
+            </template>
+
+            <!-- Normal görünüm -->
+            <template v-else>
+              <td class="px-4 py-3 text-text-secondary">{{ formatDate(tx.date) }}</td>
+              <td class="px-4 py-3 text-text-primary">{{ sourceName(tx) }}</td>
+              <td class="px-4 py-3">
+                <span
+                  v-if="tx.category"
+                  class="inline-flex items-center gap-1.5 text-text-primary"
+                >
+                  <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: tx.category.color }" />
+                  {{ tx.category.name }}
+                </span>
+                <span v-else-if="tx.transfer_group_id" class="text-text-muted">Transfer</span>
+                <span v-else class="text-text-muted">—</span>
+              </td>
+              <td class="px-4 py-3 text-text-secondary">{{ tx.note || tx.merchant || '—' }}</td>
+              <td
+                class="px-4 py-3 text-right font-medium"
+                :class="tx.type === 'income' ? 'text-income' : 'text-expense'"
               >
-                <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: tx.category.color }" />
-                {{ tx.category.name }}
-              </span>
-              <span v-else-if="tx.transfer_group_id" class="text-text-muted">Transfer</span>
-              <span v-else class="text-text-muted">—</span>
-            </td>
-            <td class="px-4 py-3 text-text-secondary">{{ tx.note || tx.merchant || '—' }}</td>
-            <td
-              class="px-4 py-3 text-right font-medium"
-              :class="tx.type === 'income' ? 'text-income' : 'text-expense'"
-            >
-              {{ tx.type === 'income' ? '▲' : '▼' }} {{ formatMoney(tx.amount) }}
-            </td>
-            <td class="px-4 py-3 text-right">
-              <button
-                class="text-text-muted transition-colors hover:text-expense"
-                title="Sil"
-                @click="remove(tx)"
-              >
-                🗑
-              </button>
-            </td>
+                {{ tx.type === 'income' ? '▲' : '▼' }} {{ formatMoney(tx.amount) }}
+              </td>
+              <td class="px-4 py-3 text-right">
+                <span class="flex justify-end gap-2">
+                  <button
+                    v-if="isEditable(tx)"
+                    class="text-text-muted transition-colors hover:text-accent"
+                    title="Satır içi düzenle"
+                    @click="startEdit(tx)"
+                  >
+                    ✎
+                  </button>
+                  <button class="text-text-muted transition-colors hover:text-expense" title="Sil" @click="remove(tx)">
+                    🗑
+                  </button>
+                </span>
+              </td>
+            </template>
           </tr>
           <tr v-if="transactions.length === 0 && !loading">
-            <td colspan="6" class="px-4 py-10 text-center text-text-secondary">
+            <td colspan="7" class="px-4 py-10 text-center text-text-secondary">
               İşlem bulunamadı.
             </td>
           </tr>

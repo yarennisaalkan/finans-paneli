@@ -175,13 +175,16 @@ Ayrıca en üstte Dashboard (grupsuz), en altta kullanıcı avatarı + isim + dr
 
 ### Gün 5–6 · Kartlar + Taksit
 
-- Card model + limit tracking
-- Installment model
-- Ekstre kesim tarihi vs son ödeme tarihi ayrımı
+- Card model (isim, limit, ekstre kesim günü, son ödeme günü)
+- Kart harcaması = Transaction (`card_id` dolu, `account_id` boş). Taksitli ise parent+child (yukarıdaki karara bak), tek çekimse tek satır.
+- Kart ödemesi: bir hesaptan gider Transaction'ı + kartın borcunu azaltan CardPayment kaydı — ikisi birlikte tek endpoint'te oluşturulur
+- Kart güncel borcu = SUM(kart Transaction'ları, parent hariç) − SUM(CardPayment)
+- Kullanılabilir limit = credit_limit − güncel borç
+- Ekstre kesim tarihi vs son ödeme tarihi ayrımı (statement_day / due_day, işlemin hangi ekstreye düştüğünü hesaplayan fonksiyon)
 - Kart bazlı harcama listesi
-- Taksit takvimi (hangi ay ne kadar ödeme çıkar)
+- Taksit takvimi (hangi ay ne kadar ödeme çıkar — child transaction'ların tarihine göre gruplama)
 - Kart bazlı kategori dağılım grafiği (vue-echarts pie)
-- **Veri modelleme kararı (birlikte):** Parent transaction + child installments mı, single transaction + schedule table mı?
+- **Veri modelleme kararı (birlikte):** Parent transaction + child installments mı, single transaction + schedule table mı? → ✅ Karar aşağıda
 
 ### Gün 7 · Bütçe + Finansal Hedefler
 
@@ -302,11 +305,17 @@ Bu kararlar geldiği günde birlikte konuşulacak:
 2. **Taksit modeli (Gün 5-6):** İki yaklaşımdan hangisi?
    - A) Parent transaction + N child installment record
    - B) Single transaction + ayrı `installment_schedule` tablosu
+   - ✅ **KARAR (2026-08-11): A seçildi.** 1 parent Transaction (toplam tutar, sadece görüntüleme amaçlı, aggregate'lerden hariç tutulur) + N child Transaction (`installment_parent_id` ile parent'a bağlı, her biri kendi tarihi/tutarıyla gerçek bir harcama satırı). Child'lar zaten Transaction olduğu için mevcut filtre/kategori/rapor altyapısı (Gelirler/Giderler/İşlemler) hiçbir ek kod olmadan taksitleri de kapsar. Transaction'a `card_id`, `installment_parent_id`, `installment_no`, `installment_count` kolonları eklenir; `account_id` nullable olur (kart harcaması bir hesabı değil kartı etkiler — kartın borcu, ödeme yapılınca hesaptan düşer).
 
 3. **Bakiye hesabı (Gün 3-4):** İki yaklaşımdan hangisi?
    - A) Account.balance kolonu, her transaction'da güncelleniyor
    - B) Her istekte transaction'lardan hesaplanıyor (event sourcing benzeri)
    - ✅ **KARAR (2026-08-10): B seçildi.** Account tablosunda `balance` kolonu YOK. Bakiye = o hesabın transaction'larının `SUM(income) - SUM(expense)` ile anlık hesaplanır (opsiyonel `starting_balance` başlangıç bakiyesi eklenir). Bakiye her zaman doğru, tutarsızlık imkansız. Bu ölçekte performans sorunu yok.
+
+4. **Finansal Hedef ilerlemesi (Gün 7):** İki yaklaşımdan hangisi?
+   - A) Bağımsız sayı — Goal'un kendi `current_amount` kolonu, "para ekle/çıkar" ile manuel güncellenir, hiçbir hesabı etkilemez
+   - B) Hesaba bağlı (otomatik) — ilerleme = bağlı Birikim hesabının güncel bakiyesi, "para ekle" gerçek bir Transaction yaratır
+   - ✅ **KARAR (2026-08-14): A seçildi.** Goal kendi `current_amount` kolonunu tutar, "para ekle/çıkar" sadece bu sayıyı değiştirir (GoalContribution kayıtları ile — tarih bazlı geçmiş, tahmini bitiş tarihi hesaplamak için gerekli). Hiçbir Account/Transaction etkilenmez. Basit, hesaplarla karışmaz; opsiyonel `linked_account_id` sadece görüntüleme amaçlı ("bu hedef Birikim hesabımla ilişkili" notu), bakiyeyi otomatik yansıtmaz.
 
 Her karar için trade-off'lar birlikte tartışılacak, sonra `PLAN.md`'ye eklenecek.
 

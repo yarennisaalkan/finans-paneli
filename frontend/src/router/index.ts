@@ -30,9 +30,29 @@ const router = createRouter({
           component: () => import('@/views/AccountsView.vue'),
         },
         {
+          path: 'kartlar',
+          name: 'cards',
+          component: () => import('@/views/KartlarView.vue'),
+        },
+        {
+          path: 'kartlar/:id',
+          name: 'card-detail',
+          component: () => import('@/views/KartDetayView.vue'),
+        },
+        {
           path: 'islemler',
           name: 'transactions',
           component: () => import('@/views/TransactionsView.vue'),
+        },
+        {
+          path: 'hedefler',
+          name: 'goals',
+          component: () => import('@/views/HedeflerView.vue'),
+        },
+        {
+          path: 'butce',
+          name: 'budget',
+          component: () => import('@/views/ButceView.vue'),
         },
       ],
     },

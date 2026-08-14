@@ -1,8 +1,11 @@
 import type { Transaction, TransactionType } from '@/lib/types/transaction'
 
-// Gerçek gelir/gider — transfer bacakları hariç
+// Gerçek gelir/gider — transfer bacakları ve kart ödemeleri hariç (ikisi de
+// para hareketi ama "gelir/gider" semantiğinde değil, bkz. PLAN.md)
 function realOnly(txs: Transaction[], type: TransactionType): Transaction[] {
-  return txs.filter((t) => t.type === type && t.transfer_group_id === null)
+  return txs.filter(
+    (t) => t.type === type && t.transfer_group_id === null && t.card_payment_id === null,
+  )
 }
 
 export interface MonthlyPoint {
@@ -73,4 +76,15 @@ export function categoryDistribution(
 /** Verilen türün toplamı (transfer hariç). */
 export function sumByType(txs: Transaction[], type: TransactionType): number {
   return realOnly(txs, type).reduce((sum, t) => sum + Number(t.amount), 0)
+}
+
+/** İşlemlerde geçen ayları ("YYYY-MM") yeniden eskiye sıralı, tekrarsız döndürür. */
+export function availableMonths(txs: Transaction[]): string[] {
+  const set = new Set(txs.map((t) => t.date.slice(0, 7)))
+  return [...set].sort().reverse()
+}
+
+/** Belirtilen aya ("YYYY-MM") ait işlemleri filtreler. */
+export function filterByMonth(txs: Transaction[], month: string): Transaction[] {
+  return txs.filter((t) => t.date.slice(0, 7) === month)
 }

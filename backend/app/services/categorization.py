@@ -10,6 +10,12 @@ gelir/gider ayrımı korunur ("kira" gider, "kira geliri" gelir gibi çakışmal
 """
 
 from collections.abc import Iterable
+from typing import TYPE_CHECKING
+
+from sqlalchemy import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 _TR_MAP = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosucgiosu")
 
@@ -100,3 +106,25 @@ def categorize(
             if keyword in normalized:
                 return slug
     return None
+
+
+def auto_category_id(
+    db: "Session", tx_type: str, merchant: str | None, note: str | None
+) -> int | None:
+    """merchant/note metninden, yalnızca işlem türüyle uyuşan kategoriler arasında tahmin yapar."""
+    from app.models.category import Category  # döngüsel import'tan kaçınmak için
+
+    allowed = set(
+        db.execute(
+            select(Category.slug).where(
+                Category.user_id.is_(None), Category.kind == tx_type
+            )
+        ).scalars().all()
+    )
+    slug = categorize(merchant, allowed) or categorize(note, allowed)
+    if slug is None:
+        return None
+    category = db.execute(
+        select(Category).where(Category.slug == slug, Category.user_id.is_(None))
+    ).scalar_one_or_none()
+    return category.id if category is not None else None

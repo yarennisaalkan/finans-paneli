@@ -51,14 +51,14 @@ const groups: NavGroup[] = [
       { label: 'Giderler', to: '/giderler', icon: markRaw(TrendingDown), ready: true },
       { label: 'Hesaplar', to: '/hesaplar', icon: markRaw(Wallet), ready: true },
       { label: 'İşlemler', to: '/islemler', icon: markRaw(ListOrdered), ready: true },
-      { label: 'Kartlar', to: '/kartlar', icon: markRaw(CreditCard), ready: false },
+      { label: 'Kartlar', to: '/kartlar', icon: markRaw(CreditCard), ready: true },
     ],
   },
   {
     title: 'Planlama',
     items: [
-      { label: 'Hedefler', to: '/hedefler', icon: markRaw(Target), ready: false },
-      { label: 'Bütçe', to: '/butce', icon: markRaw(PiggyBank), ready: false },
+      { label: 'Hedefler', to: '/hedefler', icon: markRaw(Target), ready: true },
+      { label: 'Bütçe', to: '/butce', icon: markRaw(PiggyBank), ready: true },
       { label: 'Abonelikler', to: '/abonelikler', icon: markRaw(Repeat), ready: false },
     ],
   },
@@ -80,7 +80,8 @@ const groups: NavGroup[] = [
 ]
 
 function isActive(to: string): boolean {
-  return route.path === to
+  if (to === '/') return route.path === '/'
+  return route.path === to || route.path.startsWith(`${to}/`)
 }
 
 const userInitial = () => (authStore.user?.email?.[0] ?? '?').toUpperCase()
@@ -93,7 +94,7 @@ async function handleLogout(): Promise<void> {
 
 <template>
   <aside
-    class="flex h-screen shrink-0 flex-col overflow-hidden bg-bg-sidebar transition-all duration-200"
+    class="sticky top-0 flex h-screen shrink-0 flex-col overflow-hidden bg-bg-sidebar transition-all duration-200"
     :class="ui.sidebarCollapsed ? 'w-16' : 'w-56'"
   >
     <!-- Logo + collapse -->
@@ -110,11 +111,11 @@ async function handleLogout(): Promise<void> {
         <!-- Grup ayracı -->
         <div
           v-if="gi > 0"
-          class="my-2 border-t border-white/10"
+          class="my-2 border-t border-white/20"
         />
         <p
           v-if="group.title && !ui.sidebarCollapsed"
-          class="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-text-sidebar/50"
+          class="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-text-sidebar-faint"
         >
           {{ group.title }}
         </p>
@@ -135,7 +136,7 @@ async function handleLogout(): Promise<void> {
           <!-- Yakında: pasif -->
           <div
             v-else
-            class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-text-sidebar/40"
+            class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-text-sidebar-faint"
             :class="{ 'justify-center': ui.sidebarCollapsed }"
             :title="ui.sidebarCollapsed ? item.label + ' (yakında)' : undefined"
           >
@@ -143,7 +144,7 @@ async function handleLogout(): Promise<void> {
             <span v-if="!ui.sidebarCollapsed" class="flex-1">{{ item.label }}</span>
             <span
               v-if="!ui.sidebarCollapsed"
-              class="rounded bg-white/5 px-1.5 py-0.5 text-[9px] uppercase text-text-sidebar/40"
+              class="rounded bg-white/5 px-1.5 py-0.5 text-[9px] uppercase text-text-sidebar-faint"
             >yakında</span>
           </div>
         </template>
@@ -151,7 +152,7 @@ async function handleLogout(): Promise<void> {
     </nav>
 
     <!-- Kullanıcı + çıkış -->
-    <div class="border-t border-white/10 p-2">
+    <div class="border-t border-white/20 p-2">
       <div
         class="flex items-center gap-2 rounded-md px-2 py-2"
         :class="{ 'justify-center': ui.sidebarCollapsed }"

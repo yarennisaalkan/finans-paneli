@@ -51,7 +51,8 @@ class TransferCreate(BaseModel):
 
 class TransactionResponse(BaseModel):
     id: int
-    account_id: int
+    account_id: int | None
+    card_id: int | None
     category_id: int | None
     category: CategoryResponse | None
     type: str
@@ -60,5 +61,9 @@ class TransactionResponse(BaseModel):
     note: str | None
     merchant: str | None
     transfer_group_id: str | None
+    installment_parent_id: int | None
+    installment_no: int | None
+    installment_count: int | None
+    card_payment_id: int | None
 
     model_config = {"from_attributes": True}

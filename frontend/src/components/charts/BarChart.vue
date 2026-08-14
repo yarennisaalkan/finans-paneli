@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import VChart from 'vue-echarts'
 import './echarts'
-import { chartTheme } from './theme'
+import { chartTheme, cssVar } from './theme'
 
 const props = defineProps<{
   categories: string[]
@@ -12,6 +12,13 @@ const props = defineProps<{
 
 const money = (v: number) =>
   new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(v)
+
+// echarts canvas `var(--x)` string'ini çözemez — CSS variable referansıysa gerçek değeri oku
+function resolveColor(color: string | undefined, fallback: string): string {
+  if (!color) return fallback
+  const match = color.match(/^var\((--[\w-]+)\)$/)
+  return match ? cssVar(match[1], fallback) : color
+}
 
 const option = computed(() => {
   const t = chartTheme()
@@ -36,7 +43,7 @@ const option = computed(() => {
       {
         type: 'bar',
         data: props.values,
-        itemStyle: { color: props.color ?? t.accent, borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: resolveColor(props.color, t.accent), borderRadius: [4, 4, 0, 0] },
         barMaxWidth: 40,
       },
     ],

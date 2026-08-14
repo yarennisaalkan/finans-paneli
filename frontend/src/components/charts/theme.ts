@@ -14,6 +14,9 @@ export interface ChartTheme {
   split: string
   border: string
   accent: string
+  expense: string
+  income: string
+  warning: string
 }
 
 export function chartTheme(): ChartTheme {
@@ -23,5 +26,8 @@ export function chartTheme(): ChartTheme {
     split: cssVar('--border', '#E2E8F0'),
     border: cssVar('--border', '#E2E8F0'),
     accent: cssVar('--accent', '#7C3AED'),
+    expense: cssVar('--expense', '#EF4444'),
+    income: cssVar('--income', '#10B981'),
+    warning: cssVar('--warning', '#F59E0B'),
   }
 }

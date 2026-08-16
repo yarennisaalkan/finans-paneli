@@ -1,10 +1,11 @@
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+from app.jobs.prices import run_refresh_prices_job
 from app.jobs.recurring import run_due_recurring_job
 from app.jobs.subscriptions import run_due_subscriptions_job
 
-# In-process cron — Europe/Istanbul saatiyle her gün 03:00'te tekrarlayanları/abonelikleri işler
+# In-process cron — Europe/Istanbul saatiyle her gün işlenir
 scheduler = BackgroundScheduler(timezone="Europe/Istanbul")
 
 
@@ -21,6 +22,12 @@ def start_scheduler() -> None:
         run_due_subscriptions_job,
         trigger=CronTrigger(hour=3, minute=5),
         id="due_subscriptions",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        run_refresh_prices_job,
+        trigger=CronTrigger(hour=3, minute=10),
+        id="refresh_prices",
         replace_existing=True,
     )
     scheduler.start()

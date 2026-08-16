@@ -26,5 +26,6 @@ PREDEFINED_CATEGORIES: list[tuple[str, str, str, str]] = [
     ("freelance", "Freelance", "income", "#0EA5E9"),
     ("kira-geliri", "Kira Geliri", "income", "#22C55E"),
     ("faiz", "Faiz", "income", "#06B6D4"),
+    ("yatirim-geliri", "Yatırım Satışı", "income", "#F59E0B"),
     ("diger-gelir", "Diğer", "income", "#64748B"),
 ]

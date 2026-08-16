@@ -65,7 +65,7 @@ const groups: NavGroup[] = [
   {
     title: 'Analiz',
     items: [
-      { label: 'Yatırımlar', to: '/yatirimlar', icon: markRaw(LineChart), ready: false },
+      { label: 'Yatırımlar', to: '/yatirimlar', icon: markRaw(LineChart), ready: true },
       { label: 'Raporlar', to: '/raporlar', icon: markRaw(BarChart3), ready: false },
     ],
   },

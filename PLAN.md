@@ -322,6 +322,14 @@ Bu kararlar geldiği günde birlikte konuşulacak:
    - B) RecurringTransaction'ı `is_subscription`/`trial_end_date` kolonlarıyla genişlet
    - ✅ **KARAR (2026-08-15): A seçildi.** Subscription kendi tablosu: isim, tutar, billing_cycle (monthly/yearly), next_billing_date, trial_end_date (opsiyonel), account_id/card_id (tam biri dolu), category_id, is_active. Kendi cron'u RecurringTransaction'ın tarih ilerletme yardımcılarını (`date_utils.add_months`) paylaşır ama ayrı çalışır. "Yıllık toplam maliyet" ve "deneme sonu 14 gün kaldı" gibi abonelik'e özgü hesaplamalar genel amaçlı RecurringTransaction tablosunu kirletmeden temiz kalır.
 
+6. **goldapi.io API key (Gün 9-10):** Kullanıcının key'i yok mu?
+   - ✅ **KARAR (2026-08-15): Mock veri ile ilerle.** `services/external_apis/gold.py`, `settings.goldapi_key` doluysa gerçek API'ye, boşsa sabit mock değere (`Decimal("2450.00")` gram altın TL) düşer. `.env.example`'da `GOLDAPI_KEY=` boş hazır durur — key eklenince kod değişmeden gerçeğe geçer. TCMB (döviz) ve CoinGecko (kripto) gerçek API — ikisi de key istemiyor.
+
+7. **Investment modeli (Gün 9-10):** İki yaklaşımdan hangisi?
+   - A) Alım/satım geçmişi (Investment + InvestmentTransaction, ağırlıklı ortalama maliyet hesaplardan türetilir)
+   - B) Basit özet (Investment.quantity + avg_cost, manuel güncellenir, geçmiş yok)
+   - ✅ **KARAR (2026-08-15): A seçildi.** Investment (asset_type) + InvestmentTransaction (type: buy/sell, quantity, price_per_unit, date) — Account bakiyesi/Goal kararlarıyla tutarlı "kayıtlardan hesapla" yaklaşımı. Ağırlıklı ortalama maliyet = SUM(buy.qty×price)/SUM(buy.qty). Satış anındaki gerçekleşen kâr/zarar = (satış fiyatı − o anki ort. maliyet) × miktar — bu hesap B ile mümkün değildi, PLAN'daki "gerçekleşen vs kağıt üstü kâr/zarar" maddesi A'yı gerektiriyordu.
+
 Her karar için trade-off'lar birlikte tartışılacak, sonra `PLAN.md`'ye eklenecek.
 
 ---

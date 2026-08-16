@@ -25,6 +25,8 @@ from app.models.card_payment import CardPayment  # noqa: E402
 from app.models.category import Category  # noqa: E402
 from app.models.goal import Goal  # noqa: E402
 from app.models.goal_contribution import GoalContribution  # noqa: E402
+from app.models.investment import Investment  # noqa: E402
+from app.models.investment_transaction import InvestmentTransaction  # noqa: E402
 from app.models.recurring_transaction import RecurringTransaction  # noqa: E402
 from app.models.subscription import Subscription  # noqa: E402
 from app.models.transaction import Transaction  # noqa: E402
@@ -65,36 +67,30 @@ db.refresh(vadesiz)
 db.refresh(birikim)
 
 # ── 6 aylık düzenli gelir/gider (Mart-Ağustos 2026) ──
+# Mevcut ay (bugünün ayı) için, henüz gelmemiş günlere işlem eklenmez —
+# aksi halde "gelecekteki" bir market alışverişi geçmiş gibi listede görünür.
+today = date.today()
 months = [(2026, 3), (2026, 4), (2026, 5), (2026, 6), (2026, 7), (2026, 8)]
+
+
+def add_if_past(account_id, category_id, tx_type, amount, day, month, year, **kwargs):
+    tx_date = date(year, month, day)
+    if tx_date > today:
+        return
+    db.add(Transaction(
+        user_id=user.id, account_id=account_id, category_id=category_id,
+        type=tx_type, amount=amount, date=tx_date, **kwargs,
+    ))
+
+
 for y, m in months:
-    db.add(Transaction(
-        user_id=user.id, account_id=vadesiz.id, category_id=cat["maas"].id,
-        type="income", amount=Decimal("32000"), date=date(y, m, 1), note="Maaş",
-    ))
-    db.add(Transaction(
-        user_id=user.id, account_id=vadesiz.id, category_id=cat["kira"].id,
-        type="expense", amount=Decimal("12000"), date=date(y, m, 5), note="Kira",
-    ))
-    db.add(Transaction(
-        user_id=user.id, account_id=vadesiz.id, category_id=cat["market"].id,
-        type="expense", amount=Decimal("850.50"), date=date(y, m, 10), merchant="Migros",
-    ))
-    db.add(Transaction(
-        user_id=user.id, account_id=vadesiz.id, category_id=cat["market"].id,
-        type="expense", amount=Decimal("620.00"), date=date(y, m, 22), merchant="BIM",
-    ))
-    db.add(Transaction(
-        user_id=user.id, account_id=vadesiz.id, category_id=cat["fatura"].id,
-        type="expense", amount=Decimal("450.00"), date=date(y, m, 15), note="Elektrik + Su",
-    ))
-    db.add(Transaction(
-        user_id=user.id, account_id=vadesiz.id, category_id=cat["yemek"].id,
-        type="expense", amount=Decimal("380.00"), date=date(y, m, 18), merchant="Yemeksepeti",
-    ))
-    db.add(Transaction(
-        user_id=user.id, account_id=vadesiz.id, category_id=cat["ulasim"].id,
-        type="expense", amount=Decimal("300.00"), date=date(y, m, 20), note="İstanbulkart dolum",
-    ))
+    add_if_past(vadesiz.id, cat["maas"].id, "income", Decimal("32000"), 1, m, y, note="Maaş")
+    add_if_past(vadesiz.id, cat["kira"].id, "expense", Decimal("12000"), 5, m, y, note="Kira")
+    add_if_past(vadesiz.id, cat["market"].id, "expense", Decimal("850.50"), 10, m, y, merchant="Migros")
+    add_if_past(vadesiz.id, cat["market"].id, "expense", Decimal("620.00"), 22, m, y, merchant="BIM")
+    add_if_past(vadesiz.id, cat["fatura"].id, "expense", Decimal("450.00"), 15, m, y, note="Elektrik + Su")
+    add_if_past(vadesiz.id, cat["yemek"].id, "expense", Decimal("380.00"), 18, m, y, merchant="Yemeksepeti")
+    add_if_past(vadesiz.id, cat["ulasim"].id, "expense", Decimal("300.00"), 20, m, y, note="İstanbulkart dolum")
 
 # Düzensiz gelirler
 db.add(Transaction(
@@ -212,9 +208,50 @@ db.add(Subscription(
     account_id=vadesiz.id, category_id=cat["abonelik"].id,
 ))
 db.commit()
+
+# ── Yatırımlar ──
+# Alım/satım gerçek para hareketidir: hesaptan gider / hesaba gelir Transaction'ı
+# da oluşturulur (router'daki create_investment_transaction ile aynı mantık).
+gold_inv = Investment(user_id=user.id, asset_type="gold")
+usd_inv = Investment(user_id=user.id, asset_type="usd")
+db.add_all([gold_inv, usd_inv])
+db.commit()
+db.refresh(gold_inv)
+db.refresh(usd_inv)
+
+ASSET_LABELS = {"gold": "Altın (gram)", "usd": "Dolar"}
+
+
+def seed_investment_tx(inv, tx_type, quantity, price_per_unit, tx_date):
+    asset_label = ASSET_LABELS[inv.asset_type]
+    total_amount = quantity * price_per_unit
+    tx = Transaction(
+        user_id=user.id, account_id=vadesiz.id,
+        category_id=cat["yatirim" if tx_type == "buy" else "yatirim-geliri"].id,
+        type="expense" if tx_type == "buy" else "income",
+        amount=total_amount, date=tx_date,
+        note=f"{asset_label} {'alım' if tx_type == 'buy' else 'satım'} ({quantity} adet)",
+    )
+    db.add(tx)
+    db.flush()
+    db.add(InvestmentTransaction(
+        investment_id=inv.id, type=tx_type, quantity=quantity,
+        price_per_unit=price_per_unit, date=tx_date,
+        account_id=vadesiz.id, transaction_id=tx.id,
+    ))
+
+
+# Altın: iki alım + bir satım (gerçekleşen k/z örneği)
+seed_investment_tx(gold_inv, "buy", Decimal("10"), Decimal("2300"), date(2026, 5, 10))
+seed_investment_tx(gold_inv, "buy", Decimal("5"), Decimal("2500"), date(2026, 6, 15))
+seed_investment_tx(gold_inv, "sell", Decimal("5"), Decimal("2600"), date(2026, 7, 20))
+# Dolar: tek alım, sadece kağıt üstü k/z
+seed_investment_tx(usd_inv, "buy", Decimal("500"), Decimal("44.50"), date(2026, 6, 1))
+db.commit()
 db.close()
 
 print(
     "Seed tamamlandı: 2 hesap, 6 ay gelir/gider, 1 kart (12 taksitli + tek çekim + kısmi ödeme), "
-    "1 tekrarlayan işlem, 3 bütçe (aşım/uyarı/rollover), 1 finansal hedef, 3 abonelik (biri deneme süresinde)."
+    "1 tekrarlayan işlem, 3 bütçe (aşım/uyarı/rollover), 1 finansal hedef, 3 abonelik (biri deneme süresinde), "
+    "2 yatırım (altın + dolar)."
 )

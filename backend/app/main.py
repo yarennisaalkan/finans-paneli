@@ -2,12 +2,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import select
 
 from app.config import settings
 from app.db import SessionLocal
 from app.jobs.recurring import process_due_recurring
 from app.jobs.scheduler import shutdown_scheduler, start_scheduler
 from app.jobs.subscriptions import process_due_subscriptions
+from app.models.price_cache import PriceCache
 from app.routers import (
     accounts,
     auth,
@@ -16,10 +18,12 @@ from app.routers import (
     categories,
     goals,
     health,
+    investments,
     recurring,
     subscriptions,
     transactions,
 )
+from app.services.prices import refresh_all_prices
 from app.services.seed import seed_predefined_categories
 
 
@@ -31,6 +35,9 @@ async def lifespan(app: FastAPI):
         seed_predefined_categories(db)
         process_due_recurring(db)
         process_due_subscriptions(db)
+        # Fiyat cache boşsa (ilk açılış) doldur — her restart'ta dış API'ye gitmesin
+        if db.execute(select(PriceCache)).first() is None:
+            refresh_all_prices(db)
     finally:
         db.close()
     start_scheduler()
@@ -58,3 +65,4 @@ app.include_router(cards.router)
 app.include_router(budgets.router)
 app.include_router(goals.router)
 app.include_router(subscriptions.router)
+app.include_router(investments.router)

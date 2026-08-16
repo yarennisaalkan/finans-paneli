@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useBulkSelection } from '@/composables/useBulkSelection'
 import * as txApi from '@/lib/api/transactions'
 import type { Transaction } from '@/lib/types/transaction'
-import { formatDate, formatMoney } from '@/lib/utils/format'
+import { formatDate, formatMoney, todayISO } from '@/lib/utils/format'
 import { useAccountsStore } from '@/stores/useAccountsStore'
 import { useCategoriesStore } from '@/stores/useCategoriesStore'
 
@@ -21,7 +21,12 @@ const filters = reactive({
   category_id: '' as number | '',
   date_from: '',
   date_to: '',
+  include_future: false,
 })
+
+function isFuture(tx: Transaction): boolean {
+  return tx.date > todayISO()
+}
 
 function sourceName(tx: Transaction): string {
   if (tx.account_id != null) {
@@ -45,12 +50,17 @@ function withoutInstallmentParents(txs: Transaction[]): Transaction[] {
 async function load(): Promise<void> {
   loading.value = true
   try {
+    // Kullanıcı elle bir bitiş tarihi girmediyse ve "gelecek işlemleri göster"
+    // işaretli değilse, henüz gerçekleşmemiş taksit vb. satırlar (bugünden ileri
+    // tarihli) varsayılan listeyi kirletmesin diye örtük olarak bugünde kesilir.
+    const effectiveDateTo =
+      filters.date_to || (filters.include_future ? undefined : todayISO())
     const base = {
       search: filters.search || undefined,
       account_id: filters.account_id === '' ? undefined : filters.account_id,
       category_id: filters.category_id === '' ? undefined : filters.category_id,
       date_from: filters.date_from || undefined,
-      date_to: filters.date_to || undefined,
+      date_to: effectiveDateTo,
     }
     if (filters.type === 'transfer') {
       // Transfer bacakları: tüm hareketlerden transfer_group_id dolu olanlar
@@ -72,13 +82,18 @@ async function load(): Promise<void> {
   }
 }
 
-let searchTimer: ReturnType<typeof setTimeout> | undefined
+// Native @change bazı tarayıcılarda date input için (özellikle takvimden
+// "bugün" seçilince) tetiklenmeyebiliyor — bunun yerine tüm filtreleri
+// reaktif olarak izleyip debounce ile yüklüyoruz, hangi DOM event'inin
+// fiilen ateşlendiğinden bağımsız çalışır.
+let filterTimer: ReturnType<typeof setTimeout> | undefined
 watch(
-  () => filters.search,
+  filters,
   () => {
-    clearTimeout(searchTimer)
-    searchTimer = setTimeout(load, 300)
+    clearTimeout(filterTimer)
+    filterTimer = setTimeout(load, 300)
   },
+  { deep: true },
 )
 
 const allCategories = computed(() => categoriesStore.categories)
@@ -146,54 +161,72 @@ onMounted(async () => {
 
     <!-- Filtreler -->
     <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-      <input
-        v-model="filters.search"
-        placeholder="Ara"
-        class="rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
-      />
-      <select
-        v-model="filters.type"
-        class="rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
-        @change="load"
-      >
-        <option value="">Tüm türler</option>
-        <option value="income">Gelir</option>
-        <option value="expense">Gider</option>
-        <option value="transfer">Transfer</option>
-      </select>
-      <select
-        v-model="filters.account_id"
-        class="rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
-        @change="load"
-      >
-        <option value="">Tüm hesaplar</option>
-        <option v-for="a in accountsStore.accounts" :key="a.id" :value="a.id">
-          {{ a.name }}
-        </option>
-      </select>
-      <select
-        v-model="filters.category_id"
-        class="rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
-        @change="load"
-      >
-        <option value="">Tüm kategoriler</option>
-        <option v-for="c in allCategories" :key="c.id" :value="c.id">
-          {{ c.name }}
-        </option>
-      </select>
-      <input
-        v-model="filters.date_from"
-        type="date"
-        class="rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
-        @change="load"
-      />
-      <input
-        v-model="filters.date_to"
-        type="date"
-        class="rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
-        @change="load"
-      />
+      <div>
+        <label class="mb-1 block text-xs text-text-muted">Ara</label>
+        <input
+          v-model="filters.search"
+          placeholder="Ara"
+          class="w-full rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
+        />
+      </div>
+      <div>
+        <label class="mb-1 block text-xs text-text-muted">Tür</label>
+        <select
+          v-model="filters.type"
+          class="w-full rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
+        >
+          <option value="">Tüm türler</option>
+          <option value="income">Gelir</option>
+          <option value="expense">Gider</option>
+          <option value="transfer">Transfer</option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-1 block text-xs text-text-muted">Hesap</label>
+        <select
+          v-model="filters.account_id"
+          class="w-full rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
+        >
+          <option value="">Tüm hesaplar</option>
+          <option v-for="a in accountsStore.accounts" :key="a.id" :value="a.id">
+            {{ a.name }}
+          </option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-1 block text-xs text-text-muted">Kategori</label>
+        <select
+          v-model="filters.category_id"
+          class="w-full rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
+        >
+          <option value="">Tüm kategoriler</option>
+          <option v-for="c in allCategories" :key="c.id" :value="c.id">
+            {{ c.name }}
+          </option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-1 block text-xs text-text-muted">Başlangıç Tarihi</label>
+        <input
+          v-model="filters.date_from"
+          type="date"
+          class="w-full rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
+        />
+      </div>
+      <div>
+        <label class="mb-1 block text-xs text-text-muted">Bitiş Tarihi</label>
+        <input
+          v-model="filters.date_to"
+          type="date"
+          class="w-full rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
+        />
+      </div>
     </div>
+
+    <label class="mb-4 flex items-center gap-2 text-sm text-text-secondary">
+      <input v-model="filters.include_future" type="checkbox" />
+      Gelecek işlemleri de göster (henüz vadesi gelmemiş taksitler)
+    </label>
 
     <div v-if="selected.size > 0" class="mb-3 flex justify-end">
       <button
@@ -280,7 +313,15 @@ onMounted(async () => {
 
             <!-- Normal görünüm -->
             <template v-else>
-              <td class="px-4 py-3 text-text-secondary">{{ formatDate(tx.date) }}</td>
+              <td class="px-4 py-3 text-text-secondary">
+                {{ formatDate(tx.date) }}
+                <span
+                  v-if="isFuture(tx)"
+                  class="ml-1.5 rounded-full bg-accent-light px-2 py-0.5 text-xs font-medium text-accent"
+                >
+                  Planlanan
+                </span>
+              </td>
               <td class="px-4 py-3 text-text-primary">{{ sourceName(tx) }}</td>
               <td class="px-4 py-3">
                 <span

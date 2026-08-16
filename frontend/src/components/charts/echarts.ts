@@ -1,6 +1,6 @@
 // echarts modüllerini tek yerde kaydet (tree-shaking için sadece kullanılanlar)
 import { use } from 'echarts/core'
-import { BarChart, PieChart } from 'echarts/charts'
+import { BarChart, LineChart, PieChart } from 'echarts/charts'
 import {
   GridComponent,
   LegendComponent,
@@ -10,6 +10,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 
 use([
   BarChart,
+  LineChart,
   PieChart,
   GridComponent,
   TooltipComponent,

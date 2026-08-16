@@ -7,7 +7,7 @@ import {
   getRefreshToken,
   setTokens,
 } from '@/lib/api/tokens'
-import type { User } from '@/lib/types/auth'
+import type { PasswordChangeInput, ProfileUpdateInput, User } from '@/lib/types/auth'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
@@ -59,6 +59,14 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function updateProfile(input: ProfileUpdateInput): Promise<void> {
+    user.value = await authApi.updateProfile(input)
+  }
+
+  async function changePassword(input: PasswordChangeInput): Promise<void> {
+    await authApi.changePassword(input)
+  }
+
   return {
     user,
     isAuthenticated,
@@ -66,5 +74,7 @@ export const useAuthStore = defineStore('auth', () => {
     register,
     logout,
     restoreSession,
+    updateProfile,
+    changePassword,
   }
 })

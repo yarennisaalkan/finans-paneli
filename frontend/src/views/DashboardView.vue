@@ -1,10 +1,205 @@
 <script setup lang="ts">
-// Gün 11'de KPI kartları ve grafiklerle doldurulacak
+import { computed, onMounted, ref } from 'vue'
+import IncomeExpenseBarChart from '@/components/charts/IncomeExpenseBarChart.vue'
+import MonthClosingModal from '@/components/MonthClosingModal.vue'
+import PieChart from '@/components/charts/PieChart.vue'
+import SkeletonBlock from '@/components/ui/SkeletonBlock.vue'
+import * as dashboardApi from '@/lib/api/dashboard'
+import type { MonthClosingSummary, UpcomingPayment } from '@/lib/types/dashboard'
+import { formatDate, formatMoney } from '@/lib/utils/format'
+import { useDashboardStore } from '@/stores/useDashboardStore'
+import { useReportsStore } from '@/stores/useReportsStore'
+
+const dashboardStore = useDashboardStore()
+const reportsStore = useReportsStore()
+
+const MONTH_CLOSING_KEY = 'monthClosingShown'
+const closingSummary = ref<MonthClosingSummary | null>(null)
+
+async function maybeShowMonthClosing(): Promise<void> {
+  const now = new Date()
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const key = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`
+  if (localStorage.getItem(MONTH_CLOSING_KEY) === key) return
+
+  const summary = await dashboardApi.getMonthClosingSummary(prev.getFullYear(), prev.getMonth() + 1)
+  if (Number(summary.income) === 0 && Number(summary.expense) === 0) {
+    localStorage.setItem(MONTH_CLOSING_KEY, key)
+    return
+  }
+  closingSummary.value = summary
+}
+
+function closeMonthClosing(): void {
+  if (closingSummary.value) {
+    const key = `${closingSummary.value.year}-${String(closingSummary.value.month).padStart(2, '0')}`
+    localStorage.setItem(MONTH_CLOSING_KEY, key)
+  }
+  closingSummary.value = null
+}
+
+const TR_MONTHS = [
+  'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
+  'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
+]
+
+const monthlyCategories = computed(() =>
+  reportsStore.monthlyComparison.map((p) => `${TR_MONTHS[p.month - 1]} ${p.year}`),
+)
+const monthlyIncome = computed(() => reportsStore.monthlyComparison.map((p) => Number(p.income)))
+const monthlyExpense = computed(() => reportsStore.monthlyComparison.map((p) => Number(p.expense)))
+
+const categoryPie = computed(() =>
+  reportsStore.expenseByCategory.map((c) => ({ name: c.name, value: Number(c.total), color: c.color })),
+)
+
+const healthColor = computed(() => {
+  const s = dashboardStore.summary?.health_score ?? 0
+  if (s >= 70) return 'text-income'
+  if (s >= 40) return 'text-warning'
+  return 'text-expense'
+})
+
+function deltaLabel(pct: string | null): string | null {
+  if (pct === null) return null
+  const n = Number(pct)
+  const sign = n >= 0 ? '+' : ''
+  return `${sign}${n.toFixed(0)}% geçen aya göre`
+}
+
+const sourceLabels: Record<UpcomingPayment['source'], string> = {
+  recurring: 'Tekrarlayan',
+  subscription: 'Abonelik',
+  installment: 'Taksit',
+}
+
+onMounted(async () => {
+  await Promise.all([dashboardStore.fetch(), reportsStore.fetch()])
+  await maybeShowMonthClosing()
+})
 </script>
 
 <template>
   <div class="p-6">
-    <h1 class="text-xl font-semibold text-text-primary">Dashboard</h1>
-    <p class="mt-2 text-text-secondary">Yakında burada finansal özet olacak.</p>
+    <h1 class="mb-6 text-xl font-semibold text-text-primary">Dashboard</h1>
+
+    <div v-if="dashboardStore.summary" class="space-y-6">
+      <!-- KPI kartları -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
+          <p class="text-sm text-text-secondary">Toplam Bakiye</p>
+          <p class="mt-1 text-2xl font-semibold text-text-primary">
+            {{ formatMoney(dashboardStore.summary.total_balance) }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
+          <p class="text-sm text-text-secondary">Bu Ay Gelir</p>
+          <p class="mt-1 text-2xl font-semibold text-income">
+            {{ formatMoney(dashboardStore.summary.month_income) }}
+          </p>
+          <p v-if="deltaLabel(dashboardStore.summary.income_delta_pct)" class="mt-1 text-xs text-text-muted">
+            {{ deltaLabel(dashboardStore.summary.income_delta_pct) }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
+          <p class="text-sm text-text-secondary">Bu Ay Gider</p>
+          <p class="mt-1 text-2xl font-semibold text-expense">
+            {{ formatMoney(dashboardStore.summary.month_expense) }}
+          </p>
+          <p v-if="deltaLabel(dashboardStore.summary.expense_delta_pct)" class="mt-1 text-xs text-text-muted">
+            {{ deltaLabel(dashboardStore.summary.expense_delta_pct) }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
+          <p class="text-sm text-text-secondary">Tasarruf Oranı</p>
+          <p class="mt-1 text-2xl font-semibold text-text-primary">
+            %{{ Number(dashboardStore.summary.savings_rate).toFixed(0) }}
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <!-- Finansal Sağlık Skoru -->
+        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-1">
+          <h2 class="mb-3 text-sm font-medium text-text-secondary">Finansal Sağlık Skoru</h2>
+          <p class="text-4xl font-bold" :class="healthColor">{{ dashboardStore.summary.health_score }}<span class="text-lg text-text-muted">/100</span></p>
+          <div class="mt-4 space-y-2">
+            <div v-for="m in dashboardStore.summary.health_breakdown" :key="m.key">
+              <div class="flex justify-between text-xs text-text-secondary">
+                <span>{{ m.label }}</span>
+                <span>{{ Number(m.score).toFixed(0) }}/{{ Number(m.max_score).toFixed(0) }}</span>
+              </div>
+              <div class="mt-0.5 h-1.5 rounded-full bg-bg-primary">
+                <div
+                  class="h-1.5 rounded-full bg-accent"
+                  :style="{ width: `${Math.min(100, (Number(m.score) / Number(m.max_score)) * 100)}%` }"
+                />
+              </div>
+              <p class="mt-0.5 text-[11px] text-text-muted">{{ m.detail }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gelir-Gider grafiği -->
+        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-2">
+          <h2 class="mb-3 text-sm font-medium text-text-secondary">Gelir-Gider (son 6 ay)</h2>
+          <IncomeExpenseBarChart
+            :categories="monthlyCategories"
+            :income="monthlyIncome"
+            :expense="monthlyExpense"
+          />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <!-- Kategori dağılımı -->
+        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-1">
+          <h2 class="mb-3 text-sm font-medium text-text-secondary">Bu Ay Gider Dağılımı</h2>
+          <PieChart :data="categoryPie" />
+        </div>
+
+        <!-- Yaklaşan ödemeler -->
+        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-2">
+          <h2 class="mb-3 text-sm font-medium text-text-secondary">Yaklaşan Ödemeler (30 gün)</h2>
+          <div v-if="dashboardStore.summary.upcoming_payments.length === 0" class="py-6 text-center text-sm text-text-secondary">
+            Yaklaşan ödeme yok.
+          </div>
+          <ul v-else class="divide-y divide-border">
+            <li
+              v-for="(p, i) in dashboardStore.summary.upcoming_payments"
+              :key="i"
+              class="flex items-center justify-between py-2.5"
+            >
+              <div>
+                <p class="text-sm text-text-primary">{{ p.label }}</p>
+                <p class="text-xs text-text-muted">
+                  {{ sourceLabels[p.source] }} · {{ formatDate(p.date) }} · {{ p.days_until }} gün sonra
+                </p>
+              </div>
+              <span class="font-medium text-expense">{{ formatMoney(p.amount) }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div v-else class="space-y-6">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div v-for="i in 4" :key="i" class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
+          <SkeletonBlock height="0.875rem" />
+          <div class="mt-2"><SkeletonBlock height="1.75rem" /></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-1">
+          <SkeletonBlock height="12rem" />
+        </div>
+        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-2">
+          <SkeletonBlock height="12rem" />
+        </div>
+      </div>
+    </div>
+
+    <MonthClosingModal v-if="closingSummary" :summary="closingSummary" @close="closeMonthClosing" />
   </div>
 </template>

@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     refresh_token_remember_me_expire_days: int = 30
     allowed_origins: str = "http://localhost:5173"
     goldapi_key: str = ""  # boşsa mock altın fiyatı kullanılır (bkz. services/external_apis/gold.py)
+    evds_api_key: str = ""  # boşsa mock TÜFE endeksi kullanılır (bkz. services/external_apis/tcmb_cpi.py)
 
 
 settings = Settings()

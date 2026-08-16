@@ -247,9 +247,14 @@ Ayrıca en üstte Dashboard (grupsuz), en altta kullanıcı avatarı + isim + dr
 
 ---
 
-## Faz 2 — Farklılaştırıcılar + Deploy (Gün 12–15)
+## Faz 2 — Farklılaştırıcılar + Deploy (Gün 13–16)
 
-### Gün 12 · "Pahalıya mı Çıkacak?" Simülatörü
+> Not: Gün numaraları Faz 1'de Gün 11-12'nin (Dashboard+Raporlar+Profil+Bildirimler)
+> tek oturumda birleşmesi nedeniyle bir kaydı — orijinal "Gün 12/13/14/15" burada
+> "Gün 13/14/15/16" oldu. Toplam gün sayısı 15'ten 16'ya çıktı (2026-08-16'da
+> kullanıcıyla konuşulup onaylandı).
+
+### Gün 13 · "Pahalıya mı Çıkacak?" Simülatörü
 
 - Bileşik faiz + enflasyon düzeltmesi matematiği (`lib/business/simulator.ts`)
 - Slider-based interaktif UI
@@ -257,7 +262,7 @@ Ayrıca en üstte Dashboard (grupsuz), en altta kullanıcı avatarı + isim + dr
 - Sabit varsayımlar: yıllık altın getirisi, mevduat faizi, TÜFE ortalaması
 - **Portföyün öne çıkan özelliği burası**
 
-### Gün 13 · CSV Import + TÜFE
+### Gün 14 · CSV Import + TÜFE
 
 - Garanti + İş Bankası CSV parser'ları (`services/csv_import/`)
 - Preview → confirm akışı
@@ -265,7 +270,7 @@ Ayrıca en üstte Dashboard (grupsuz), en altta kullanıcı avatarı + isim + dr
 - TCMB EVDS API entegrasyonu (TÜFE)
 - Raporlarda "reel vs nominal" toggle ("Geçen yıl 10.000 ₺, bu yıl 14.000 ₺ — reel olarak aynı")
 
-### Gün 14 · Aylık Kapanış + Ayarlar + Polish
+### Gün 15 · Aylık Kapanış + Ayarlar + Polish
 
 - Ay bitiminde tetiklenen modal ("Bu ay Xk harcadın, bütçenin %Y'si. Şu 3 kategoride sınırı aştın. Gelecek ay güncellemek ister misin?")
 
@@ -281,7 +286,7 @@ Ayrıca en üstte Dashboard (grupsuz), en altta kullanıcı avatarı + isim + dr
 - Demo modu (seed data script)
 - Responsive kontrol
 
-### Gün 15 · Deploy + Sunum + Roadmap
+### Gün 16 · Deploy + Sunum + Roadmap
 
 - Backend → Render deploy
 - Frontend → Vercel deploy

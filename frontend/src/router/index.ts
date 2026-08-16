@@ -45,6 +45,11 @@ const router = createRouter({
           component: () => import('@/views/TransactionsView.vue'),
         },
         {
+          path: 'csv-ice-aktar',
+          name: 'csv-import',
+          component: () => import('@/views/CsvImportView.vue'),
+        },
+        {
           path: 'hedefler',
           name: 'goals',
           component: () => import('@/views/HedeflerView.vue'),
@@ -60,9 +65,34 @@ const router = createRouter({
           component: () => import('@/views/AbonelikView.vue'),
         },
         {
+          path: 'simulasyon',
+          name: 'simulator',
+          component: () => import('@/views/SimulatorView.vue'),
+        },
+        {
           path: 'yatirimlar',
           name: 'investments',
           component: () => import('@/views/YatirimlarView.vue'),
+        },
+        {
+          path: 'raporlar',
+          name: 'reports',
+          component: () => import('@/views/RaporlarView.vue'),
+        },
+        {
+          path: 'bildirimler',
+          name: 'notifications',
+          component: () => import('@/views/BildirimlerView.vue'),
+        },
+        {
+          path: 'profil',
+          name: 'profile',
+          component: () => import('@/views/ProfilView.vue'),
+        },
+        {
+          path: 'ayarlar',
+          name: 'settings',
+          component: () => import('@/views/AyarlarView.vue'),
         },
       ],
     },

@@ -51,6 +51,79 @@ Her gün için:
 
 <!-- Yeni günler buraya, en yenisi en üste -->
 
+## Gün 15 — 2026-08-16
+**Yapıldı:**
+- Ayarlar sayfası: dark mode toggle (localStorage kalıcı), CSV export (işlemleri dışa aktar), veri silme ("SİL" yazarak onaylanan modal — tüm işlemleri sil / tek hesabı sıfırla)
+- Aylık Kapanış modalı: Dashboard'a her ay ilk girişte (localStorage ile bir daha gösterilmiyor) önceki ayın harcaması + aşılan bütçe listesi
+- Toast bildirim sistemi (`useToastStore` + `ToastContainer.vue`), Ayarlar aksiyonlarına bağlandı
+- Skeleton loading (Dashboard), boş durum tasarımları denetlendi (12/18 sayfada zaten vardı, ek iş gerekmedi)
+- Responsive kontrol: mobilde (375px) yatay taşma yok
+- Bug düzeltme: dark mode toggle knob'u tarayıcı varsayılan `<button>` padding'i yüzünden track dışına taşıyordu — `p-0 border-0` + elle `left-0.5` ile düzeltildi
+
+**Bloke / Not:**
+- Veri silme kapsamı: Transaction tablosu + bağlı CardPayment/InvestmentTransaction siliniyor, ama GoalContribution'a dokunulmuyor (hedef ilerlemesi Transaction'a bağlı değil, "işlem" sayılmıyor)
+
+**Sonraki:**
+- Gün 16: Deploy + Sunum + Roadmap
+
+## Gün 14 — 2026-08-16
+**Yapıldı:**
+- Karar: Garanti/İş Bankası CSV formatı doğrulanamadığı için genel/esnek format + kolon eşleştirme ekranı seçildi (kullanıcıyla konuşulup onaylandı)
+- CSV Import: sniff → preview → confirm akışı, otomatik kolon algılama, TR sayı/tarih formatı ayrıştırma, import sırasında auto-categorization, hatalı satır işaretleme
+- Mükerrer koruması: önizlemede mevcut işlemlerle (tarih+tutar+tür+açıklama) eşleşen satırlar "Olası mükerrer" rozetiyle işaretlenip varsayılan olarak seçimden çıkarılıyor (kullanıcı isteğiyle eklendi)
+- TÜFE entegrasyonu: TCMB EVDS wrapper'ı (key yoksa mock %50 yıllık enflasyon endeksi — goldapi kararıyla aynı desen)
+- Raporlar'da Nominal/Reel toggle — geçmiş ayların tutarları bugünün TL değerine çevriliyor
+- Bug düzeltme: `apiFetch` her istekte `Content-Type: application/json` zorluyordu, bu FormData (dosya) upload'larını bozuyordu
+- Bug düzeltme: CSV import başarı mesajı yanlış `v-if` bloğunun içindeydi, form resetlenince mesaj görünmeden kayboluyordu
+
+**Bloke / Not:**
+- Gerçek banka CSV formatı doğrulanamadı (internet erişimi yok) — kullanıcı gerçek dosyayla test ederse format farklıysa kolon eşleştirme ekranından elle düzeltebilir
+
+**Sonraki:**
+- Gün 15: Aylık Kapanış + Ayarlar + Polish
+
+## Gün 13 — 2026-08-16
+**Yapıldı:**
+- PLAN.md gün numaralandırma tutarsızlığı düzeltildi: Faz 2'nin günleri (Simülatör/CSV Import/Kapanış+Ayarlar/Deploy) Faz 1'in Gün 11-12 birleşmesi yüzünden bir kaymıştı, 13-16'ya kaydırıldı — toplam "15 gün" yerine "16 gün" oldu
+- Karar: Simülatör "Peşin vs Taksitli alım" karşılaştırması olarak kapsamlandı (kullanıcıyla konuşulup onaylandı)
+- `lib/business/simulator.ts`: bileşik faiz + enflasyon düzeltmesi (reel değer) matematiği, 4 senaryo (Altın/Fon/Mevduat/Borç Kapama)
+- Slider'lı interaktif UI, sonuç kartları (en avantajlıdan en az avantajlıya sıralı) + aylara göre reel bakiye çizgi grafiği
+
+**Bloke / Not:**
+- Yok
+
+**Sonraki:**
+- Gün 14: CSV Import + TÜFE
+
+## Gün 11-12 — 2026-08-16
+**Yapıldı:**
+- Dashboard: KPI kartları (bakiye, ay gelir/gider + delta), kural tabanlı Finansal Sağlık Skoru (5 metrik × 20 puan: tasarruf oranı/bütçe uyumu/likidite/borç yükü/hedef ilerlemesi), Gelir-Gider grafiği, kategori pie, Yaklaşan Ödemeler feed'i
+- Raporlar: Aylık Karşılaştırma (son 6 ay), 12 Aylık Trend, Kategori Dağılımı
+- Profil: ad + para birimi düzenleme, şifre değiştirme (User modeline `name`/`currency` kolonu eklendi)
+- Bildirimler: kural tabanlı üretim (bütçe aşımı/yaklaşan ödeme/deneme sonu/hedef tamamlanma), okundu/okunmadı, sidebar rozeti
+- Bug düzeltme: echarts'ta `LineChart` serisi kayıtlı değildi (Trend grafiği sessizce patlıyordu)
+
+**Bloke / Not:**
+- Yok
+
+**Sonraki:**
+- Gün 13: Simülatör
+
+## Gün 9-10 — 2026-08-16
+**Yapıldı:**
+- TCMB/goldapi/CoinGecko wrapper'ları + PriceCache + günlük cron + fallback
+- Investment/InvestmentTransaction modelleri, ortalama maliyet, gerçekleşen/kağıt üstü k/z
+- Kritik düzeltme: Yatırım alım/satımı artık gerçek Transaction'a bağlı — hesap seçimi zorunlu, bakiyeyi etkiliyor, Gelirler/Giderler/İşlemler'de görünüyor (kullanıcının bulduğu mimari eksiklik)
+- Yatırımlar sayfası: Güncel Kurlar widget'ı, varlık dağılımı pie, işlem geçmişi tablosu
+- Bug düzeltme: Miktar input'unda step/min uyumsuzluğu ("1e-8" görüntü hatası + sessiz submit engeli)
+- İşlemler sayfası: tarih filtresi reaktif watch'a taşındı (native change event güvenilmezdi), gelecek taksitler varsayılan gizli + "Planlanan" rozetiyle isteğe bağlı
+
+**Bloke / Not:**
+- Gün 9-10 ilk "tamamlandı" ilanından sonra kullanıcı geri dönüp mimari eksikliği fark etti — gün resmi olarak kapatılmadan önce düzeltmeler tamamlandı, bu ders alındı: "tamamlandı" demeden önce kullanıcının gerçek kullanım senaryolarını (alım/satımın hesaba yansıması gibi) düşün
+
+**Sonraki:**
+- Gün 11-12: Dashboard + Raporlar + Profil + Bildirimler
+
 ## Gün 8 — 2026-08-15
 **Yapıldı:**
 - Karar: Abonelikler ayrı Subscription tablosu (RecurringTransaction'dan bağımsız, kendi cron'u) — PLAN.md'ye işlendi

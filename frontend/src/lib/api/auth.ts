@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api/client'
-import type { TokenResponse, User } from '@/lib/types/auth'
+import type { PasswordChangeInput, ProfileUpdateInput, TokenResponse, User } from '@/lib/types/auth'
 
 export function register(email: string, password: string): Promise<User> {
   return apiFetch<User>('/api/auth/register', {
@@ -31,4 +31,18 @@ export function logout(refreshToken: string): Promise<void> {
 
 export function me(): Promise<User> {
   return apiFetch<User>('/api/auth/me')
+}
+
+export function updateProfile(input: ProfileUpdateInput): Promise<User> {
+  return apiFetch<User>('/api/auth/me', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
+
+export function changePassword(input: PasswordChangeInput): Promise<void> {
+  return apiFetch<void>('/api/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
 }

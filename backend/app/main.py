@@ -16,10 +16,15 @@ from app.routers import (
     budgets,
     cards,
     categories,
+    csv_import,
+    dashboard,
+    data,
     goals,
     health,
     investments,
+    notifications,
     recurring,
+    reports,
     subscriptions,
     transactions,
 )
@@ -66,3 +71,8 @@ app.include_router(budgets.router)
 app.include_router(goals.router)
 app.include_router(subscriptions.router)
 app.include_router(investments.router)
+app.include_router(dashboard.router)
+app.include_router(reports.router)
+app.include_router(notifications.router)
+app.include_router(csv_import.router)
+app.include_router(data.router)

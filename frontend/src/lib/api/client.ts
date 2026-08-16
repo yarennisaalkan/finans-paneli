@@ -50,8 +50,11 @@ export async function apiFetch<T>(
   const { auth = true, ...init } = options
 
   const doFetch = (): Promise<Response> => {
+    // FormData (dosya yükleme) için Content-Type ayarlamıyoruz — tarayıcı
+    // multipart boundary'sini kendi ekler, elle "application/json" koyarsak istek bozulur.
+    const isFormData = init.body instanceof FormData
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(init.headers as Record<string, string>),
     }
     const token = getAccessToken()

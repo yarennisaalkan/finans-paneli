@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   BarChart3,
   Bell,
+  Calculator,
   CreditCard,
+  Upload,
   LayoutDashboard,
   LineChart,
   ListOrdered,
@@ -17,19 +19,25 @@ import {
   User,
   Wallet,
 } from 'lucide-vue-next'
+import { onMounted } from 'vue'
 import { useUiStore } from '@/stores/useUiStore'
 import { useAuthStore } from '@/stores/useAuthStore'
+import { useNotificationsStore } from '@/stores/useNotificationsStore'
 
 const ui = useUiStore()
 const authStore = useAuthStore()
+const notificationsStore = useNotificationsStore()
 const router = useRouter()
 const route = useRoute()
+
+onMounted(notificationsStore.fetch)
 
 interface NavItem {
   label: string
   to: string
   icon: Component
   ready: boolean
+  badge?: () => number
 }
 interface NavGroup {
   title: string | null
@@ -52,6 +60,7 @@ const groups: NavGroup[] = [
       { label: 'Hesaplar', to: '/hesaplar', icon: markRaw(Wallet), ready: true },
       { label: 'İşlemler', to: '/islemler', icon: markRaw(ListOrdered), ready: true },
       { label: 'Kartlar', to: '/kartlar', icon: markRaw(CreditCard), ready: true },
+      { label: 'CSV İçe Aktar', to: '/csv-ice-aktar', icon: markRaw(Upload), ready: true },
     ],
   },
   {
@@ -60,21 +69,25 @@ const groups: NavGroup[] = [
       { label: 'Hedefler', to: '/hedefler', icon: markRaw(Target), ready: true },
       { label: 'Bütçe', to: '/butce', icon: markRaw(PiggyBank), ready: true },
       { label: 'Abonelikler', to: '/abonelikler', icon: markRaw(Repeat), ready: true },
+      { label: 'Simülatör', to: '/simulasyon', icon: markRaw(Calculator), ready: true },
     ],
   },
   {
     title: 'Analiz',
     items: [
       { label: 'Yatırımlar', to: '/yatirimlar', icon: markRaw(LineChart), ready: true },
-      { label: 'Raporlar', to: '/raporlar', icon: markRaw(BarChart3), ready: false },
+      { label: 'Raporlar', to: '/raporlar', icon: markRaw(BarChart3), ready: true },
     ],
   },
   {
     title: 'Sistem',
     items: [
-      { label: 'Bildirimler', to: '/bildirimler', icon: markRaw(Bell), ready: false },
-      { label: 'Profil', to: '/profil', icon: markRaw(User), ready: false },
-      { label: 'Ayarlar', to: '/ayarlar', icon: markRaw(Settings), ready: false },
+      {
+        label: 'Bildirimler', to: '/bildirimler', icon: markRaw(Bell), ready: true,
+        badge: () => notificationsStore.unreadCount,
+      },
+      { label: 'Profil', to: '/profil', icon: markRaw(User), ready: true },
+      { label: 'Ayarlar', to: '/ayarlar', icon: markRaw(Settings), ready: true },
     ],
   },
 ]
@@ -125,12 +138,19 @@ async function handleLogout(): Promise<void> {
           <RouterLink
             v-if="item.ready"
             :to="item.to"
-            class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-text-sidebar transition-colors hover:bg-white/10 hover:text-white"
+            class="relative flex items-center gap-3 rounded-md px-3 py-2 text-sm text-text-sidebar transition-colors hover:bg-white/10 hover:text-white"
             :class="{ 'bg-accent !text-white': isActive(item.to), 'justify-center': ui.sidebarCollapsed }"
             :title="ui.sidebarCollapsed ? item.label : undefined"
           >
             <component :is="item.icon" class="h-4 w-4 shrink-0" />
-            <span v-if="!ui.sidebarCollapsed">{{ item.label }}</span>
+            <span v-if="!ui.sidebarCollapsed" class="flex-1">{{ item.label }}</span>
+            <span
+              v-if="item.badge && item.badge() > 0"
+              class="rounded-full bg-expense px-1.5 py-0.5 text-[10px] font-semibold text-white"
+              :class="{ 'absolute right-1 top-1': ui.sidebarCollapsed }"
+            >
+              {{ item.badge() }}
+            </span>
           </RouterLink>
 
           <!-- Yakında: pasif -->

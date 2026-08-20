@@ -50,6 +50,11 @@ const router = createRouter({
           component: () => import('@/views/CsvImportView.vue'),
         },
         {
+          path: 'takvim',
+          name: 'calendar',
+          component: () => import('@/views/TakvimView.vue'),
+        },
+        {
           path: 'hedefler',
           name: 'goals',
           component: () => import('@/views/HedeflerView.vue'),
@@ -100,6 +105,16 @@ const router = createRouter({
       path: '/login',
       name: 'login',
       component: () => import('@/views/LoginView.vue'),
+    },
+    {
+      path: '/sifremi-unuttum',
+      name: 'forgot-password',
+      component: () => import('@/views/ForgotPasswordView.vue'),
+    },
+    {
+      path: '/sifre-sifirla',
+      name: 'reset-password',
+      component: () => import('@/views/ResetPasswordView.vue'),
     },
   ],
 })

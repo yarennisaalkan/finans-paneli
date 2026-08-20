@@ -22,6 +22,7 @@ from app.models import (  # noqa: E402, F401
     investment,
     investment_transaction,
     notification,
+    password_reset_token,
     price_cache,
     recurring_transaction,
     refresh_token,

@@ -1,4 +1,9 @@
-export type NotificationType = 'budget_exceeded' | 'upcoming_payment' | 'trial_ending' | 'goal_completed'
+export type NotificationType =
+  | 'budget_exceeded'
+  | 'upcoming_payment'
+  | 'trial_ending'
+  | 'goal_completed'
+  | 'subscription_renewal'
 
 export interface Notification {
   id: number

@@ -51,6 +51,21 @@ Her gün için:
 
 <!-- Yeni günler buraya, en yenisi en üste -->
 
+## Ek İstekler (Gün 15 sonrası, Gün 16'dan önce) — 2026-08-20
+**Yapıldı:**
+- Bug düzeltme: "Beni hatırla" — token her durumda `localStorage`'da tutuluyordu, işaretlenmese bile tarayıcı kapanınca oturum devam ediyordu; işaretsizken `sessionStorage`'a taşındı (backend zaten doğru çalışıyordu, sorun frontend saklama katmanındaydı)
+- Şifremi Unuttum akışı: `/api/auth/forgot-password` + `/api/auth/reset-password`, PasswordResetToken modeli (1 saat geçerli, tek kullanımlık), email numaralandırma saldırısına karşı her zaman aynı cevap
+- SMTP email altyapısı (`services/email.py`) — goldapi/EVDS ile aynı desen: key/host yoksa konsola loglanır, eklenince kod değişmeden gerçek gönderime geçer
+- Email bildirimleri: abonelik yenilenmeden 3 gün önce, bütçe aşımında — mevcut `sync_notifications` idempotent mekanizmasına entegre edildi, günlük cron ile de tetikleniyor (uygulamayı açmayan kullanıcılar için)
+- Renkli kategori takvimi (`/takvim`) — ay ızgarası, her günün kategorilerine göre renkli noktalar, gün detay paneli. **Karar (2026-08-20): PLAN.md'de Faz 3'e ertelenmiş bir özellikti (tahmini 2 gün), kullanıcı isteğiyle kapsama alındı ve PLAN.md güncellendi.**
+
+**Bloke / Not:**
+- Gerçek SMTP kimlik bilgileri yok — email'ler şu an sadece konsola loglanıyor (mock). Gerçek gönderim için `.env`'de `SMTP_HOST` vb. doldurulmalı.
+- Windows konsolunda Türkçe karakterler bazen bozuk görünüyor (log satırlarında) — bu bir görüntüleme sorunu, DB'deki veri UTF-8 olarak doğru saklanıyor (sqlite3 ile doğrulandı)
+
+**Sonraki:**
+- Gün 16: Deploy + Sunum + Roadmap
+
 ## Gün 15 — 2026-08-16
 **Yapıldı:**
 - Ayarlar sayfası: dark mode toggle (localStorage kalıcı), CSV export (işlemleri dışa aktar), veri silme ("SİL" yazarak onaylanan modal — tüm işlemleri sil / tek hesabı sıfırla)

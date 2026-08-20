@@ -1,6 +1,7 @@
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+from app.jobs.notifications import run_notification_sync_job
 from app.jobs.prices import run_refresh_prices_job
 from app.jobs.recurring import run_due_recurring_job
 from app.jobs.subscriptions import run_due_subscriptions_job
@@ -28,6 +29,12 @@ def start_scheduler() -> None:
         run_refresh_prices_job,
         trigger=CronTrigger(hour=3, minute=10),
         id="refresh_prices",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        run_notification_sync_job,
+        trigger=CronTrigger(hour=3, minute=15),
+        id="notification_sync",
         replace_existing=True,
     )
     scheduler.start()

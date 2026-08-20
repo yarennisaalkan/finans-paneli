@@ -15,8 +15,8 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => hasToken.value)
 
-  function persistTokens(access: string, refresh: string): void {
-    setTokens(access, refresh)
+  function persistTokens(access: string, refresh: string, rememberMe: boolean): void {
+    setTokens(access, refresh, rememberMe)
     hasToken.value = true
   }
 
@@ -32,7 +32,7 @@ export const useAuthStore = defineStore('auth', () => {
     rememberMe: boolean,
   ): Promise<void> {
     const tokens = await authApi.login(email, password, rememberMe)
-    persistTokens(tokens.access_token, tokens.refresh_token)
+    persistTokens(tokens.access_token, tokens.refresh_token, rememberMe)
     user.value = await authApi.me()
   }
 

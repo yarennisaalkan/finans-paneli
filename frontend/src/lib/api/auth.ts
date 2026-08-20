@@ -46,3 +46,19 @@ export function changePassword(input: PasswordChangeInput): Promise<void> {
     body: JSON.stringify(input),
   })
 }
+
+export function forgotPassword(email: string): Promise<void> {
+  return apiFetch<void>('/api/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+    auth: false,
+  })
+}
+
+export function resetPassword(token: string, newPassword: string): Promise<void> {
+  return apiFetch<void>('/api/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, new_password: newPassword }),
+    auth: false,
+  })
+}

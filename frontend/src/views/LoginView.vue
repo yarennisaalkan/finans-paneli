@@ -2,7 +2,7 @@
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { loginSchema } from '@/lib/schemas/auth'
 import { ApiError } from '@/lib/api/client'
 import { useAuthStore } from '@/stores/useAuthStore'
@@ -77,6 +77,10 @@ const onSubmit = handleSubmit(async (values) => {
         />
         <label class="text-sm text-text-secondary" for="rememberMe">Beni hatırla</label>
       </div>
+
+      <RouterLink to="/sifremi-unuttum" class="mb-4 block text-sm text-accent hover:text-accent-hover">
+        Şifremi unuttum
+      </RouterLink>
 
       <p v-if="serverError" class="mb-4 text-sm text-expense">{{ serverError }}</p>
 

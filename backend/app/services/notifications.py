@@ -1,8 +1,10 @@
 """Kural tabanlı bildirim üretimi — bütçe aşımı, yaklaşan ödeme, deneme sonu,
 
-hedef tamamlanma. Her `sync_notifications` çağrısında (liste isteğinde)
-tetiklenen koşullar taranır, `ref_key` ile daha önce üretilmiş olay tekrar
-eklenmez (idempotent — cron gerektirmez, "her istekte hesapla" ile tutarlı).
+hedef tamamlanma, abonelik yenileme. Her `sync_notifications` çağrısında
+(liste isteğinde VEYA günlük cron'dan) tetiklenen koşullar taranır, `ref_key`
+ile daha önce üretilmiş olay tekrar eklenmez (idempotent). `EMAIL_TYPES`'taki
+tipler yeni oluşturulduğunda ayrıca email gönderilir (bkz. services/email.py
+— SMTP yapılandırılmamışsa konsola loglanır, uygulamayı bloklamaz).
 """
 
 from datetime import date, timedelta
@@ -16,12 +18,18 @@ from app.models.category import Category
 from app.models.goal import Goal
 from app.models.notification import Notification
 from app.models.subscription import Subscription
+from app.models.user import User
 from app.services.budget import budget_status
 from app.services.dashboard import get_upcoming_payments
+from app.services.email import send_email
 from app.services.goal import goal_status
 
 UPCOMING_PAYMENT_WINDOW_DAYS = 7
 TRIAL_ENDING_WINDOW_DAYS = 7
+SUBSCRIPTION_RENEWAL_EMAIL_DAYS = 3
+
+# Bu tiplerden biri yeni oluşturulduğunda in-app bildirimin yanında email de gider
+EMAIL_TYPES = {"budget_exceeded", "subscription_renewal"}
 
 
 def sync_notifications(db: Session, user_id: int, today: date | None = None) -> None:
@@ -119,6 +127,41 @@ def sync_notifications(db: Session, user_id: int, today: date | None = None) -> 
             )
         )
 
+    # 5. Abonelik yenilenmeden N gün önce (email'e özel, "yaklaşan ödeme"den
+    # bağımsız bir uyarı — kullanıcının özellikle istediği bir bildirim)
+    renewal_target = today + timedelta(days=SUBSCRIPTION_RENEWAL_EMAIL_DAYS)
+    renewing_subs = db.execute(
+        select(Subscription).where(
+            Subscription.user_id == user_id,
+            Subscription.is_active.is_(True),
+            Subscription.next_billing_date == renewal_target,
+        )
+    ).scalars().all()
+    for s in renewing_subs:
+        key = f"renewal:{s.id}:{s.next_billing_date.isoformat()}"
+        if key in existing_keys:
+            continue
+        to_add.append(
+            Notification(
+                user_id=user_id,
+                type="subscription_renewal",
+                title="Abonelik yenilenecek",
+                message=(
+                    f"{s.name} {SUBSCRIPTION_RENEWAL_EMAIL_DAYS} gün sonra yenilenecek "
+                    f"({s.amount:.2f} ₺)"
+                ),
+                ref_key=key,
+                date=today,
+            )
+        )
+
     if to_add:
         db.add_all(to_add)
         db.commit()
+
+        to_email = [n for n in to_add if n.type in EMAIL_TYPES]
+        if to_email:
+            user = db.get(User, user_id)
+            if user is not None:
+                for n in to_email:
+                    send_email(user.email, n.title, n.message)

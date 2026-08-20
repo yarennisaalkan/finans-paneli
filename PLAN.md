@@ -63,7 +63,8 @@ Karar değiştiğinde bu dosya güncellenir. `CLAUDE.md` çalışma kuralların�
 
 5. **Business logic framework-bağımsız katmanda.** Tüm hesaplar, dönüştürmeler, taksit matematiği `frontend/src/lib/business/` altında saf TypeScript olarak durur. Vue component'lerinden çağrılır. İleride React'a geçilirse bu katman aynen taşınır.
 
-6. **15 gün + Vue tercihi = scope sertçe kesildi.** Aşağıdaki özellikler bu 15 günde YOKTUR ve Faz 3/4/5'e alınmıştır: SHAP, LSTM, Prophet, Isolation Forest, ses girişi, offline-first, IndexedDB, ML kategori, ortak bütçe, fiş/makbuz upload, renkli kategori takvimi, alt kategori sistemi, gamification.
+6. **15 gün + Vue tercihi = scope sertçe kesildi.** Aşağıdaki özellikler bu 15 günde YOKTUR ve Faz 3/4/5'e alınmıştır: SHAP, LSTM, Prophet, Isolation Forest, ses girişi, offline-first, IndexedDB, ML kategori, ortak bütçe, fiş/makbuz upload, alt kategori sistemi, gamification.
+   - ✅ **Karar (2026-08-20): Renkli kategori takvimi listeden çıkarıldı, kapsama alındı.** Kullanıcı bilinçli olarak erteleme kararını değiştirdi — bkz. `docs/design-tokens.md`'deki "kategori tutarlılığı" ilkesi zaten bunu öngörüyordu.
 
 ---
 
@@ -345,11 +346,8 @@ Her karar için trade-off'lar birlikte tartışılacak, sonra `PLAN.md`'ye eklen
 
 - Alışkanlık Heatmap görünümü (GitHub contribution graph tarzı) — 2-3 gün
 - Ortak Bütçe modülü (çift/ev arkadaşı) — 4-5 gün
-- Renkli kategori takvimi — 2 gün
 - Fiş/makbuz upload — 2 gün
-- Password reset flow (SMTP) — 1 gün
 - Alt kategori sistemi — 1 gün
-- Push notification / email bildirim — 2 gün
 - Basit gamification (streak + rozet) — 1-2 gün
 
 ### Faz 4 — AI/ML Derinleştirme (her biri mini proje)

@@ -11,6 +11,7 @@ const typeIcons: Record<Notification['type'], string> = {
   upcoming_payment: '📅',
   trial_ending: '⏳',
   goal_completed: '🎉',
+  subscription_renewal: '🔁',
 }
 
 onMounted(notificationsStore.fetch)

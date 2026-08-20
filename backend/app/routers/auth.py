@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+import secrets
+from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
@@ -13,20 +14,26 @@ from app.auth.security import (
 )
 from app.config import settings
 from app.db import get_db
+from app.models.password_reset_token import PasswordResetToken
 from app.models.refresh_token import RefreshToken
 from app.models.user import User
 from app.schemas.auth import (
+    ForgotPasswordRequest,
     LoginRequest,
     LogoutRequest,
     PasswordChangeRequest,
     ProfileUpdateRequest,
     RefreshRequest,
     RegisterRequest,
+    ResetPasswordRequest,
     TokenResponse,
     UserResponse,
 )
+from app.services.email import send_email
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+PASSWORD_RESET_EXPIRE_HOURS = 1
 
 
 def _issue_tokens(db: Session, user_id: int, remember_me: bool) -> TokenResponse:
@@ -137,5 +144,49 @@ def change_password(
     if not verify_password(data.current_password, current_user.hashed_password):
         raise HTTPException(status_code=400, detail="Mevcut şifre hatalı")
     current_user.hashed_password = hash_password(data.new_password)
+    db.commit()
+    return None
+
+
+@router.post("/forgot-password", status_code=status.HTTP_204_NO_CONTENT)
+def forgot_password(
+    data: ForgotPasswordRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> None:
+    # Email kayıtlı olsun olmasın aynı cevabı döneriz — hangi email'lerin
+    # sistemde olduğunu dışarıya sızdırmamak için (kullanıcı numaralandırma saldırısı).
+    user = db.query(User).filter(User.email == data.email).first()
+    if user is not None:
+        token = secrets.token_urlsafe(32)
+        expires_at = datetime.now(timezone.utc) + timedelta(hours=PASSWORD_RESET_EXPIRE_HOURS)
+        db.add(PasswordResetToken(user_id=user.id, token=token, expires_at=expires_at))
+        db.commit()
+
+        reset_link = f"{settings.frontend_url}/sifre-sifirla?token={token}"
+        body = (
+            f"Merhaba,\n\nŞifreni sıfırlamak için aşağıdaki bağlantıya tıkla:\n{reset_link}\n\n"
+            f"Bu bağlantı {PASSWORD_RESET_EXPIRE_HOURS} saat geçerlidir. Bu isteği sen yapmadıysan "
+            "bu maili yok sayabilirsin."
+        )
+        background_tasks.add_task(send_email, user.email, "Şifre Sıfırlama — Finans Paneli", body)
+    return None
+
+
+@router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)) -> None:
+    reset = db.query(PasswordResetToken).filter(PasswordResetToken.token == data.token).first()
+    invalid = HTTPException(status_code=400, detail="Geçersiz veya süresi dolmuş bağlantı")
+    if reset is None or reset.used:
+        raise invalid
+    if reset.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+        raise invalid
+
+    user = db.get(User, reset.user_id)
+    if user is None:
+        raise invalid
+
+    user.hashed_password = hash_password(data.new_password)
+    reset.used = True
     db.commit()
     return None

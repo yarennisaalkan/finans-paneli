@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import CalendarWidget from '@/components/CalendarWidget.vue'
 import IncomeExpenseBarChart from '@/components/charts/IncomeExpenseBarChart.vue'
 import MonthClosingModal from '@/components/MonthClosingModal.vue'
 import PieChart from '@/components/charts/PieChart.vue'
@@ -158,8 +159,11 @@ onMounted(async () => {
           <PieChart :data="categoryPie" />
         </div>
 
+        <!-- Mini takvim -->
+        <CalendarWidget class="lg:col-span-1" />
+
         <!-- Yaklaşan ödemeler -->
-        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-2">
+        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-1">
           <h2 class="mb-3 text-sm font-medium text-text-secondary">Yaklaşan Ödemeler (30 gün)</h2>
           <div v-if="dashboardStore.summary.upcoming_payments.length === 0" class="py-6 text-center text-sm text-text-secondary">
             Yaklaşan ödeme yok.

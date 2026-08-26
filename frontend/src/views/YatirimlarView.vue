@@ -1,15 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import PieChart from '@/components/charts/PieChart.vue'
 import { ApiError } from '@/lib/api/client'
+import { getLocale } from '@/i18n'
 import { ASSET_LABELS, type AssetType, type Investment, type InvestmentTxType } from '@/lib/types/investment'
 import { formatDate, formatMoney, todayISO } from '@/lib/utils/format'
 import { useAccountsStore } from '@/stores/useAccountsStore'
 import { useInvestmentsStore } from '@/stores/useInvestmentsStore'
 
+const { t } = useI18n()
 const investmentsStore = useInvestmentsStore()
 const accountsStore = useAccountsStore()
+
+function formatQuantity(q: number | string): string {
+  const num = typeof q === 'string' ? Number(q) : q
+  const locale = getLocale() === 'en' ? 'en-US' : 'tr-TR'
+  return num.toLocaleString(locale, { maximumFractionDigits: 8 })
+}
 
 const ASSET_COLORS: Record<AssetType, string> = {
   gold: '#F59E0B',
@@ -78,7 +87,7 @@ async function toggleHistory(inv: Investment): Promise<void> {
 }
 
 async function removeAsset(inv: Investment): Promise<void> {
-  if (!confirm(`"${inv.asset_label}" takibi silinecek (tüm alım/satım geçmişi ve ilgili işlemlerle). Emin misin?`)) return
+  if (!confirm(t('investments.confirmDelete', { name: inv.asset_label }))) return
   await investmentsStore.remove(inv.id)
   await accountsStore.fetch()
 }
@@ -120,7 +129,7 @@ async function saveTransaction(): Promise<void> {
     await accountsStore.fetch() // alım/satım hesap bakiyesini değiştirdi
     txOpen.value = false
   } catch (e) {
-    txError.value = e instanceof ApiError ? e.message : 'Kaydedilemedi'
+    txError.value = e instanceof ApiError ? e.message : t('common.notSaved')
   }
 }
 
@@ -136,19 +145,19 @@ onMounted(async () => {
 <template>
   <div class="p-6">
     <div class="mb-6 flex items-center justify-between">
-      <h1 class="text-xl font-semibold text-text-primary">Yatırımlar</h1>
+      <h1 class="text-xl font-semibold text-text-primary">{{ t('investments.title') }}</h1>
       <button
         :disabled="availableAssetTypes.length === 0"
         class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
         @click="openAddAsset"
       >
-        + Varlık Ekle
+        {{ t('investments.addAsset') }}
       </button>
     </div>
 
     <!-- Güncel Kurlar -->
     <div class="mb-6 rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-      <h2 class="mb-3 text-sm font-medium text-text-secondary">Güncel Kurlar</h2>
+      <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('investments.currentRates') }}</h2>
       <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div v-for="p in investmentsStore.currentPrices" :key="p.asset_type" class="flex items-center gap-2">
           <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ backgroundColor: ASSET_COLORS[p.asset_type] }" />
@@ -163,13 +172,13 @@ onMounted(async () => {
     <!-- Özet -->
     <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-        <p class="text-sm text-text-secondary">Toplam Piyasa Değeri</p>
+        <p class="text-sm text-text-secondary">{{ t('investments.totalMarketValue') }}</p>
         <p class="mt-1 text-2xl font-semibold text-text-primary">{{ formatMoney(investmentsStore.totalMarketValue) }}</p>
       </div>
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
         <p class="text-sm text-text-secondary">
-          Kağıt Üstü Kâr/Zarar
-          <span class="text-text-muted" title="Elindeki varlığı şu an satsaydın ne kazanır/kaybederdin — henüz gerçekleşmedi, fiyat değişince değişir">ⓘ</span>
+          {{ t('investments.unrealizedPnl') }}
+          <span class="text-text-muted" :title="t('investments.unrealizedPnlHint')">ⓘ</span>
         </p>
         <p
           class="mt-1 text-2xl font-semibold"
@@ -180,8 +189,8 @@ onMounted(async () => {
       </div>
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
         <p class="text-sm text-text-secondary">
-          Gerçekleşen Kâr/Zarar
-          <span class="text-text-muted" title="Satış yaptığında kesinleşen kâr/zarar — artık geri değişmez">ⓘ</span>
+          {{ t('investments.realizedPnl') }}
+          <span class="text-text-muted" :title="t('investments.realizedPnlHint')">ⓘ</span>
         </p>
         <p
           class="mt-1 text-2xl font-semibold"
@@ -196,7 +205,7 @@ onMounted(async () => {
       v-if="investmentsStore.investments.length === 0 && !investmentsStore.loading"
       class="rounded-lg border border-dashed border-border-strong p-10 text-center text-text-secondary"
     >
-      Henüz yatırım takibi yok. Altın, döviz veya kripto ekleyerek başla.
+      {{ t('investments.empty') }}
     </div>
 
     <!-- Varlık dağılımı -->
@@ -204,7 +213,7 @@ onMounted(async () => {
       v-if="distribution.length > 0"
       class="mb-6 rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]"
     >
-      <h2 class="mb-3 text-sm font-medium text-text-secondary">Varlık Dağılımı</h2>
+      <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('investments.distribution') }}</h2>
       <PieChart :data="distribution" />
     </div>
 
@@ -220,29 +229,29 @@ onMounted(async () => {
             <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: ASSET_COLORS[inv.asset_type] }" />
             <h3 class="font-semibold text-text-primary">{{ inv.asset_label }}</h3>
           </div>
-          <button class="text-text-muted transition-colors hover:text-expense" title="Sil" @click="removeAsset(inv)">🗑</button>
+          <button class="text-text-muted transition-colors hover:text-expense" :title="t('common.delete')" @click="removeAsset(inv)">🗑</button>
         </div>
 
         <p class="mt-3 text-2xl font-semibold text-text-primary">{{ formatMoney(inv.market_value) }}</p>
         <p class="text-xs text-text-muted">
-          {{ Number(inv.quantity).toLocaleString('tr-TR', { maximumFractionDigits: 8 }) }} adet
-          · Güncel fiyat {{ formatMoney(inv.current_price) }}
+          {{ t('investments.unitCount', { qty: formatQuantity(inv.quantity) }) }}
+          · {{ t('investments.currentPrice', { price: formatMoney(inv.current_price) }) }}
         </p>
 
         <div v-if="Number(inv.quantity) > 0" class="mt-3 space-y-1 text-sm">
           <div class="flex justify-between">
-            <span class="text-text-secondary">Ortalama Maliyet</span>
+            <span class="text-text-secondary">{{ t('investments.avgCost') }}</span>
             <span class="text-text-primary">{{ formatMoney(inv.avg_cost) }}</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-text-secondary">Kağıt Üstü K/Z</span>
+            <span class="text-text-secondary">{{ t('investments.unrealizedShort') }}</span>
             <span :class="Number(inv.unrealized_pnl) >= 0 ? 'text-income' : 'text-expense'">
               {{ formatMoney(inv.unrealized_pnl) }}
             </span>
           </div>
         </div>
         <div v-if="Number(inv.realized_pnl) !== 0" class="mt-1 flex justify-between text-sm">
-          <span class="text-text-secondary">Gerçekleşen K/Z</span>
+          <span class="text-text-secondary">{{ t('investments.realizedShort') }}</span>
           <span :class="Number(inv.realized_pnl) >= 0 ? 'text-income' : 'text-expense'">
             {{ formatMoney(inv.realized_pnl) }}
           </span>
@@ -253,13 +262,13 @@ onMounted(async () => {
             class="flex-1 rounded-md border border-border py-2 text-sm font-medium text-text-primary transition-colors hover:bg-bg-hover"
             @click="openTransaction(inv)"
           >
-            Alım / Satım
+            {{ t('investments.buySell') }}
           </button>
           <button
             class="flex-1 rounded-md border border-border py-2 text-sm font-medium text-text-primary transition-colors hover:bg-bg-hover"
             @click="toggleHistory(inv)"
           >
-            {{ expandedHistory === inv.id ? 'Geçmişi Gizle' : 'İşlem Geçmişi' }}
+            {{ expandedHistory === inv.id ? t('investments.hideHistory') : t('investments.txHistory') }}
           </button>
         </div>
 
@@ -267,11 +276,11 @@ onMounted(async () => {
           <table v-if="investmentsStore.transactionsByInvestment[inv.id]?.length" class="w-full text-xs">
             <thead>
               <tr class="border-b border-border text-left text-text-muted">
-                <th class="py-1.5 pr-2 font-medium">Tarih</th>
-                <th class="py-1.5 pr-2 font-medium">Tür</th>
-                <th class="py-1.5 pr-2 text-right font-medium">Miktar</th>
-                <th class="py-1.5 pr-2 text-right font-medium">Birim Fiyat</th>
-                <th class="py-1.5 text-right font-medium">Toplam</th>
+                <th class="py-1.5 pr-2 font-medium">{{ t('investments.date') }}</th>
+                <th class="py-1.5 pr-2 font-medium">{{ t('investments.type') }}</th>
+                <th class="py-1.5 pr-2 text-right font-medium">{{ t('investments.quantity') }}</th>
+                <th class="py-1.5 pr-2 text-right font-medium">{{ t('investments.unitPrice') }}</th>
+                <th class="py-1.5 text-right font-medium">{{ t('investments.total') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -282,10 +291,10 @@ onMounted(async () => {
               >
                 <td class="py-1.5 pr-2 text-text-secondary">{{ formatDate(htx.date) }}</td>
                 <td class="py-1.5 pr-2" :class="htx.type === 'buy' ? 'text-expense' : 'text-income'">
-                  {{ htx.type === 'buy' ? 'Alım' : 'Satım' }}
+                  {{ htx.type === 'buy' ? t('investments.buy') : t('investments.sell') }}
                 </td>
                 <td class="py-1.5 pr-2 text-right text-text-primary">
-                  {{ Number(htx.quantity).toLocaleString('tr-TR', { maximumFractionDigits: 8 }) }}
+                  {{ formatQuantity(htx.quantity) }}
                 </td>
                 <td class="py-1.5 pr-2 text-right text-text-primary">{{ formatMoney(htx.price_per_unit) }}</td>
                 <td class="py-1.5 text-right font-medium text-text-primary">
@@ -294,16 +303,16 @@ onMounted(async () => {
               </tr>
             </tbody>
           </table>
-          <p v-else class="py-2 text-center text-xs text-text-muted">Henüz işlem yok.</p>
+          <p v-else class="py-2 text-center text-xs text-text-muted">{{ t('investments.noHistory') }}</p>
         </div>
       </div>
     </div>
 
     <!-- Varlık ekle -->
-    <BaseModal v-if="addAssetOpen" title="Varlık Ekle" @close="addAssetOpen = false">
+    <BaseModal v-if="addAssetOpen" :title="t('investments.addAssetTitle')" @close="addAssetOpen = false">
       <form class="space-y-4" @submit.prevent="addAsset">
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Varlık</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('investments.asset') }}</label>
           <select
             v-model="newAssetType"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
@@ -317,20 +326,20 @@ onMounted(async () => {
             class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
             @click="addAssetOpen = false"
           >
-            İptal
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            Ekle
+            {{ t('investments.add') }}
           </button>
         </div>
       </form>
     </BaseModal>
 
     <!-- Alım/Satım -->
-    <BaseModal v-if="txOpen && txInvestment" :title="`${txInvestment.asset_label} — Alım/Satım`" @close="txOpen = false">
+    <BaseModal v-if="txOpen && txInvestment" :title="t('investments.buySellTitle', { name: txInvestment.asset_label })" @close="txOpen = false">
       <form class="space-y-4" @submit.prevent="saveTransaction">
         <div class="flex gap-2">
           <button
@@ -339,7 +348,7 @@ onMounted(async () => {
             :class="txForm.type === 'buy' ? 'border-income bg-income-bg text-income' : 'border-border text-text-secondary hover:bg-bg-hover'"
             @click="txForm.type = 'buy'"
           >
-            Alım
+            {{ t('investments.buy') }}
           </button>
           <button
             type="button"
@@ -347,12 +356,12 @@ onMounted(async () => {
             :class="txForm.type === 'sell' ? 'border-expense bg-expense-bg text-expense' : 'border-border text-text-secondary hover:bg-bg-hover'"
             @click="txForm.type = 'sell'"
           >
-            Satım
+            {{ t('investments.sell') }}
           </button>
         </div>
         <div>
           <label class="mb-1 block text-sm text-text-secondary">
-            {{ txForm.type === 'buy' ? 'Ödeme Yapılacak Hesap' : 'Paranın Yatacağı Hesap' }}
+            {{ txForm.type === 'buy' ? t('investments.payFromAccount') : t('investments.depositToAccount') }}
           </label>
           <select
             v-model="txForm.account_id"
@@ -365,7 +374,7 @@ onMounted(async () => {
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Miktar</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('investments.quantity') }}</label>
             <input
               v-model.number="txForm.quantity"
               type="number"
@@ -376,7 +385,7 @@ onMounted(async () => {
             />
           </div>
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Birim Fiyat (₺)</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('investments.unitPriceTl') }}</label>
             <input
               v-model.number="txForm.price_per_unit"
               type="number"
@@ -388,10 +397,10 @@ onMounted(async () => {
           </div>
         </div>
         <p class="text-xs text-text-muted">
-          Toplam: {{ formatMoney(txForm.quantity * txForm.price_per_unit) }}
+          {{ t('investments.totalLabel', { amount: formatMoney(txForm.quantity * txForm.price_per_unit) }) }}
         </p>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Tarih</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('common.date') }}</label>
           <input
             v-model="txForm.date"
             type="date"
@@ -406,13 +415,13 @@ onMounted(async () => {
             class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
             @click="txOpen = false"
           >
-            İptal
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            Kaydet
+            {{ t('common.save') }}
           </button>
         </div>
       </form>

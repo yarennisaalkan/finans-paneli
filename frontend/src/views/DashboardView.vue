@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import CalendarWidget from '@/components/CalendarWidget.vue'
 import IncomeExpenseBarChart from '@/components/charts/IncomeExpenseBarChart.vue'
 import MonthClosingModal from '@/components/MonthClosingModal.vue'
@@ -11,6 +12,7 @@ import { formatDate, formatMoney } from '@/lib/utils/format'
 import { useDashboardStore } from '@/stores/useDashboardStore'
 import { useReportsStore } from '@/stores/useReportsStore'
 
+const { t } = useI18n()
 const dashboardStore = useDashboardStore()
 const reportsStore = useReportsStore()
 
@@ -65,14 +67,14 @@ function deltaLabel(pct: string | null): string | null {
   if (pct === null) return null
   const n = Number(pct)
   const sign = n >= 0 ? '+' : ''
-  return `${sign}${n.toFixed(0)}% geçen aya göre`
+  return `${sign}${n.toFixed(0)}% ${t('dashboard.vsLastMonth')}`
 }
 
-const sourceLabels: Record<UpcomingPayment['source'], string> = {
-  recurring: 'Tekrarlayan',
-  subscription: 'Abonelik',
-  installment: 'Taksit',
-}
+const sourceLabels = computed<Record<UpcomingPayment['source'], string>>(() => ({
+  recurring: t('dashboard.source.recurring'),
+  subscription: t('dashboard.source.subscription'),
+  installment: t('dashboard.source.installment'),
+}))
 
 onMounted(async () => {
   await Promise.all([dashboardStore.fetch(), reportsStore.fetch()])
@@ -82,19 +84,19 @@ onMounted(async () => {
 
 <template>
   <div class="p-6">
-    <h1 class="mb-6 text-xl font-semibold text-text-primary">Dashboard</h1>
+    <h1 class="mb-6 text-xl font-semibold text-text-primary">{{ t('dashboard.title') }}</h1>
 
     <div v-if="dashboardStore.summary" class="space-y-6">
       <!-- KPI kartları -->
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-          <p class="text-sm text-text-secondary">Toplam Bakiye</p>
+          <p class="text-sm text-text-secondary">{{ t('dashboard.totalBalance') }}</p>
           <p class="mt-1 text-2xl font-semibold text-text-primary">
             {{ formatMoney(dashboardStore.summary.total_balance) }}
           </p>
         </div>
         <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-          <p class="text-sm text-text-secondary">Bu Ay Gelir</p>
+          <p class="text-sm text-text-secondary">{{ t('dashboard.monthIncome') }}</p>
           <p class="mt-1 text-2xl font-semibold text-income">
             {{ formatMoney(dashboardStore.summary.month_income) }}
           </p>
@@ -103,7 +105,7 @@ onMounted(async () => {
           </p>
         </div>
         <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-          <p class="text-sm text-text-secondary">Bu Ay Gider</p>
+          <p class="text-sm text-text-secondary">{{ t('dashboard.monthExpense') }}</p>
           <p class="mt-1 text-2xl font-semibold text-expense">
             {{ formatMoney(dashboardStore.summary.month_expense) }}
           </p>
@@ -112,7 +114,7 @@ onMounted(async () => {
           </p>
         </div>
         <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-          <p class="text-sm text-text-secondary">Tasarruf Oranı</p>
+          <p class="text-sm text-text-secondary">{{ t('dashboard.savingsRate') }}</p>
           <p class="mt-1 text-2xl font-semibold text-text-primary">
             %{{ Number(dashboardStore.summary.savings_rate).toFixed(0) }}
           </p>
@@ -123,7 +125,7 @@ onMounted(async () => {
         <!-- Sol dar sütun: Sağlık Skoru + Gider Dağılımı -->
         <div class="space-y-6 lg:col-span-1">
           <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-            <h2 class="mb-3 text-sm font-medium text-text-secondary">Finansal Sağlık Skoru</h2>
+            <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('dashboard.healthScore') }}</h2>
             <p class="text-4xl font-bold" :class="healthColor">{{ dashboardStore.summary.health_score }}<span class="text-lg text-text-muted">/100</span></p>
             <div class="mt-4 space-y-2">
               <div v-for="m in dashboardStore.summary.health_breakdown" :key="m.key">
@@ -143,7 +145,7 @@ onMounted(async () => {
           </div>
 
           <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-            <h2 class="mb-3 text-sm font-medium text-text-secondary">Bu Ay Gider Dağılımı</h2>
+            <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('dashboard.expenseDistribution') }}</h2>
             <PieChart :data="categoryPie" />
           </div>
         </div>
@@ -151,7 +153,7 @@ onMounted(async () => {
         <!-- Sağ geniş sütun: Gelir-Gider grafiği + Takvim + Yaklaşan Ödemeler -->
         <div class="space-y-6 lg:col-span-2">
           <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-            <h2 class="mb-3 text-sm font-medium text-text-secondary">Gelir-Gider (son 6 ay)</h2>
+            <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('dashboard.incomeExpenseChart') }}</h2>
             <IncomeExpenseBarChart
               :categories="monthlyCategories"
               :income="monthlyIncome"
@@ -162,9 +164,9 @@ onMounted(async () => {
           <CalendarWidget />
 
           <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-            <h2 class="mb-3 text-sm font-medium text-text-secondary">Yaklaşan Ödemeler (30 gün)</h2>
+            <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('dashboard.upcomingPayments') }}</h2>
             <div v-if="dashboardStore.summary.upcoming_payments.length === 0" class="py-6 text-center text-sm text-text-secondary">
-              Yaklaşan ödeme yok.
+              {{ t('dashboard.noUpcomingPayments') }}
             </div>
             <ul v-else class="divide-y divide-border">
               <li
@@ -175,7 +177,7 @@ onMounted(async () => {
                 <div>
                   <p class="text-sm text-text-primary">{{ p.label }}</p>
                   <p class="text-xs text-text-muted">
-                    {{ sourceLabels[p.source] }} · {{ formatDate(p.date) }} · {{ p.days_until }} gün sonra
+                    {{ sourceLabels[p.source] }} · {{ formatDate(p.date) }} · {{ p.days_until }} {{ t('dashboard.daysLater') }}
                   </p>
                 </div>
                 <span class="font-medium text-expense">{{ formatMoney(p.amount) }}</span>

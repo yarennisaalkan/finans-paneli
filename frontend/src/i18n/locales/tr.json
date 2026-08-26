@@ -336,5 +336,26 @@
     "depositToAccount": "Paranın Yatacağı Hesap",
     "unitPriceTl": "Birim Fiyat (₺)",
     "totalLabel": "Toplam: {amount}"
+  },
+  "cardDetail": {
+    "back": "← Kartlar",
+    "debt": "Borç",
+    "available": "Kullanılabilir",
+    "makePayment": "Ödeme Yap",
+    "newExpense": "+ Yeni Harcama",
+    "ongoingInstallments": "Devam Eden Taksitler",
+    "installmentsPassed": "{paid}/{count} taksit geçti",
+    "perMonth": "/ ay",
+    "installmentCalendar": "Taksit Takvimi (gelecek 12 ay)",
+    "categoryDistribution": "Kategori Dağılımı",
+    "noExpenses": "Henüz harcama yok.",
+    "newExpenseTitle": "Yeni Harcama",
+    "installmentToggle": "Taksitli",
+    "installmentCount": "Taksit Sayısı",
+    "merchant": "Merchant",
+    "paymentTitle": "Kart Ödemesi",
+    "payAccount": "Ödeme Yapılacak Hesap",
+    "pay": "Öde",
+    "paymentError": "Ödeme yapılamadı"
   }
 }

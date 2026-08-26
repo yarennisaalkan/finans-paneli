@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import PieChart from '@/components/charts/PieChart.vue'
 import * as cardsApi from '@/lib/api/cards'
@@ -13,6 +14,7 @@ import { useAccountsStore } from '@/stores/useAccountsStore'
 import { useCardsStore } from '@/stores/useCardsStore'
 import { useCategoriesStore } from '@/stores/useCategoriesStore'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const cardsStore = useCardsStore()
@@ -77,7 +79,7 @@ async function saveExpense(): Promise<void> {
     await Promise.all([loadTransactions(), cardsStore.fetch()])
     expenseOpen.value = false
   } catch (e) {
-    expenseError.value = e instanceof ApiError ? e.message : 'Kaydedilemedi'
+    expenseError.value = e instanceof ApiError ? e.message : t('common.notSaved')
   }
 }
 
@@ -109,7 +111,7 @@ async function savePayment(): Promise<void> {
     await Promise.all([loadTransactions(), cardsStore.fetch(), accountsStore.fetch()])
     paymentOpen.value = false
   } catch (e) {
-    paymentError.value = e instanceof ApiError ? e.message : 'Ödeme yapılamadı'
+    paymentError.value = e instanceof ApiError ? e.message : t('cardDetail.paymentError')
   }
 }
 
@@ -129,15 +131,15 @@ onMounted(async () => {
       class="mb-4 text-sm text-text-secondary transition-colors hover:text-accent"
       @click="router.push('/kartlar')"
     >
-      ← Kartlar
+      {{ t('cardDetail.back') }}
     </button>
 
     <div v-if="card" class="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl font-semibold text-text-primary">{{ card.name }}</h1>
         <p class="mt-1 text-sm text-text-secondary">
-          Borç: <span class="font-medium text-expense">{{ formatMoney(card.current_debt) }}</span>
-          · Kullanılabilir:
+          {{ t('cardDetail.debt') }}: <span class="font-medium text-expense">{{ formatMoney(card.current_debt) }}</span>
+          · {{ t('cardDetail.available') }}:
           <span class="font-medium text-text-primary">{{ formatMoney(card.available_limit) }}</span>
         </p>
       </div>
@@ -146,13 +148,13 @@ onMounted(async () => {
           class="rounded-md border border-border px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-bg-hover"
           @click="openPayment"
         >
-          Ödeme Yap
+          {{ t('cardDetail.makePayment') }}
         </button>
         <button
           class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           @click="openExpense"
         >
-          + Yeni Harcama
+          {{ t('cardDetail.newExpense') }}
         </button>
       </div>
     </div>
@@ -162,7 +164,7 @@ onMounted(async () => {
       v-if="activeInstallments.length > 0"
       class="mb-6 rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]"
     >
-      <h2 class="mb-3 text-sm font-medium text-text-secondary">Devam Eden Taksitler</h2>
+      <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('cardDetail.ongoingInstallments') }}</h2>
       <ul class="divide-y divide-border">
         <li
           v-for="g in activeInstallments"
@@ -172,10 +174,10 @@ onMounted(async () => {
           <div>
             <span class="text-text-primary">{{ g.label }}</span>
             <span class="ml-2 text-xs text-text-muted">
-              {{ g.paidCount }}/{{ g.installmentCount }} taksit geçti
+              {{ t('cardDetail.installmentsPassed', { paid: g.paidCount, count: g.installmentCount }) }}
             </span>
           </div>
-          <span class="text-text-secondary">{{ formatMoney(g.monthlyAmount) }} / ay</span>
+          <span class="text-text-secondary">{{ formatMoney(g.monthlyAmount) }} {{ t('cardDetail.perMonth') }}</span>
         </li>
       </ul>
     </div>
@@ -183,7 +185,7 @@ onMounted(async () => {
     <!-- Taksit takvimi + kategori dağılımı -->
     <div class="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-        <h2 class="mb-3 text-sm font-medium text-text-secondary">Taksit Takvimi (gelecek 12 ay)</h2>
+        <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('cardDetail.installmentCalendar') }}</h2>
         <ul class="max-h-64 space-y-1.5 overflow-y-auto text-sm">
           <li
             v-for="m in calendar"
@@ -198,7 +200,7 @@ onMounted(async () => {
         </ul>
       </div>
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-        <h2 class="mb-3 text-sm font-medium text-text-secondary">Kategori Dağılımı</h2>
+        <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('cardDetail.categoryDistribution') }}</h2>
         <PieChart :data="distribution" />
       </div>
     </div>
@@ -208,10 +210,10 @@ onMounted(async () => {
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-border text-left text-text-muted">
-            <th class="px-4 py-3 font-medium">Tarih</th>
-            <th class="px-4 py-3 font-medium">Kategori</th>
-            <th class="px-4 py-3 font-medium">Açıklama</th>
-            <th class="px-4 py-3 text-right font-medium">Tutar</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.date') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.category') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.description') }}</th>
+            <th class="px-4 py-3 text-right font-medium">{{ t('common.amount') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -238,7 +240,7 @@ onMounted(async () => {
           </tr>
           <tr v-if="transactions.length === 0 && !loading">
             <td colspan="4" class="px-4 py-10 text-center text-text-secondary">
-              Henüz harcama yok.
+              {{ t('cardDetail.noExpenses') }}
             </td>
           </tr>
         </tbody>
@@ -246,11 +248,11 @@ onMounted(async () => {
     </div>
 
     <!-- Yeni harcama modalı -->
-    <BaseModal v-if="expenseOpen" title="Yeni Harcama" @close="expenseOpen = false">
+    <BaseModal v-if="expenseOpen" :title="t('cardDetail.newExpenseTitle')" @close="expenseOpen = false">
       <form class="space-y-4" @submit.prevent="saveExpense">
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Tutar (₺)</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('accounts.amountTl') }}</label>
             <input
               v-model.number="expenseForm.amount"
               type="number"
@@ -261,7 +263,7 @@ onMounted(async () => {
             />
           </div>
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Tarih</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('common.date') }}</label>
             <input
               v-model="expenseForm.date"
               type="date"
@@ -273,10 +275,10 @@ onMounted(async () => {
 
         <div class="flex items-center gap-2">
           <input id="installment" v-model="expenseForm.installment" type="checkbox" class="h-4 w-4" />
-          <label class="text-sm text-text-secondary" for="installment">Taksitli</label>
+          <label class="text-sm text-text-secondary" for="installment">{{ t('cardDetail.installmentToggle') }}</label>
         </div>
         <div v-if="expenseForm.installment">
-          <label class="mb-1 block text-sm text-text-secondary">Taksit Sayısı</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('cardDetail.installmentCount') }}</label>
           <input
             v-model.number="expenseForm.installment_count"
             type="number"
@@ -288,27 +290,27 @@ onMounted(async () => {
 
         <div>
           <label class="mb-1 block text-sm text-text-secondary">
-            Kategori <span class="text-text-muted">(boş = otomatik)</span>
+            {{ t('common.category') }} <span class="text-text-muted">{{ t('transactionModal.categoryHint') }}</span>
           </label>
           <select
             v-model="expenseForm.category_id"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
           >
-            <option value="">Otomatik</option>
+            <option value="">{{ t('transactionModal.auto') }}</option>
             <option v-for="c in categoriesStore.expenseCategories" :key="c.id" :value="c.id">
               {{ c.name }}
             </option>
           </select>
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Merchant</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('cardDetail.merchant') }}</label>
           <input
             v-model="expenseForm.merchant"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
           />
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Açıklama</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('common.description') }}</label>
           <input
             v-model="expenseForm.note"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
@@ -321,23 +323,23 @@ onMounted(async () => {
             class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
             @click="expenseOpen = false"
           >
-            İptal
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            Kaydet
+            {{ t('common.save') }}
           </button>
         </div>
       </form>
     </BaseModal>
 
     <!-- Ödeme modalı -->
-    <BaseModal v-if="paymentOpen" title="Kart Ödemesi" @close="paymentOpen = false">
+    <BaseModal v-if="paymentOpen" :title="t('cardDetail.paymentTitle')" @close="paymentOpen = false">
       <form class="space-y-4" @submit.prevent="savePayment">
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Ödeme Yapılacak Hesap</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('cardDetail.payAccount') }}</label>
           <select
             v-model="paymentForm.account_id"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
@@ -349,7 +351,7 @@ onMounted(async () => {
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Tutar (₺)</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('accounts.amountTl') }}</label>
             <input
               v-model.number="paymentForm.amount"
               type="number"
@@ -360,7 +362,7 @@ onMounted(async () => {
             />
           </div>
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Tarih</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('common.date') }}</label>
             <input
               v-model="paymentForm.date"
               type="date"
@@ -376,13 +378,13 @@ onMounted(async () => {
             class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
             @click="paymentOpen = false"
           >
-            İptal
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            Öde
+            {{ t('cardDetail.pay') }}
           </button>
         </div>
       </form>

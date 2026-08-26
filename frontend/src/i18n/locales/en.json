@@ -336,5 +336,26 @@
     "depositToAccount": "Account to Deposit To",
     "unitPriceTl": "Unit Price (₺)",
     "totalLabel": "Total: {amount}"
+  },
+  "cardDetail": {
+    "back": "← Cards",
+    "debt": "Debt",
+    "available": "Available",
+    "makePayment": "Make Payment",
+    "newExpense": "+ New Expense",
+    "ongoingInstallments": "Ongoing Installments",
+    "installmentsPassed": "{paid}/{count} installments paid",
+    "perMonth": "/ mo",
+    "installmentCalendar": "Installment Calendar (next 12 months)",
+    "categoryDistribution": "Category Distribution",
+    "noExpenses": "No expenses yet.",
+    "newExpenseTitle": "New Expense",
+    "installmentToggle": "Installment",
+    "installmentCount": "Number of Installments",
+    "merchant": "Merchant",
+    "paymentTitle": "Card Payment",
+    "payAccount": "Account to Pay From",
+    "pay": "Pay",
+    "paymentError": "Payment failed"
   }
 }

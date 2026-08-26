@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BudgetComparisonChart from '@/components/charts/BudgetComparisonChart.vue'
 import { ApiError } from '@/lib/api/client'
@@ -8,6 +9,7 @@ import { formatMoney } from '@/lib/utils/format'
 import { useBudgetsStore } from '@/stores/useBudgetsStore'
 import { useCategoriesStore } from '@/stores/useCategoriesStore'
 
+const { t } = useI18n()
 const budgetsStore = useBudgetsStore()
 const categoriesStore = useCategoriesStore()
 
@@ -60,19 +62,19 @@ async function save(): Promise<void> {
     }
     modalOpen.value = false
   } catch (e) {
-    formError.value = e instanceof ApiError ? e.message : 'Kaydedilemedi'
+    formError.value = e instanceof ApiError ? e.message : t('common.notSaved')
   }
 }
 
 async function remove(b: Budget): Promise<void> {
-  if (!confirm(`"${b.category_name}" bütçesi silinecek. Emin misin?`)) return
+  if (!confirm(t('budget.confirmDelete', { name: b.category_name }))) return
   await budgetsStore.remove(b.id)
 }
 
 function stateLabel(state: string): string {
-  if (state === 'danger') return 'Aşıldı'
-  if (state === 'warning') return 'Yaklaşıyor'
-  return 'Normal'
+  if (state === 'danger') return t('budget.stateExceeded')
+  if (state === 'warning') return t('budget.stateApproaching')
+  return t('budget.stateNormal')
 }
 function stateColor(state: string): string {
   if (state === 'danger') return 'var(--expense)'
@@ -88,13 +90,13 @@ onMounted(async () => {
 <template>
   <div class="p-6">
     <div class="mb-6 flex items-center justify-between">
-      <h1 class="text-xl font-semibold text-text-primary">Bütçe</h1>
+      <h1 class="text-xl font-semibold text-text-primary">{{ t('budget.title') }}</h1>
       <button
         :disabled="availableCategories.length === 0"
         class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
         @click="openCreate"
       >
-        + Yeni Bütçe
+        {{ t('budget.newBudget') }}
       </button>
     </div>
 
@@ -102,7 +104,7 @@ onMounted(async () => {
       v-if="budgetsStore.budgets.length === 0 && !budgetsStore.loading"
       class="rounded-lg border border-dashed border-border-strong p-10 text-center text-text-secondary"
     >
-      Henüz bütçe tanımlanmadı. Bir gider kategorisine aylık limit koyarak başla.
+      {{ t('budget.empty') }}
     </div>
 
     <!-- Bütçe vs gerçek karşılaştırma grafiği -->
@@ -110,7 +112,7 @@ onMounted(async () => {
       v-if="budgetsStore.budgets.length > 0"
       class="mb-6 rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]"
     >
-      <h2 class="mb-3 text-sm font-medium text-text-secondary">Bütçe vs Gerçek Harcama</h2>
+      <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('budget.comparisonChart') }}</h2>
       <BudgetComparisonChart
         :categories="budgetsStore.budgets.map((b) => b.category_name)"
         :limits="budgetsStore.budgets.map((b) => Number(b.effective_limit))"
@@ -131,8 +133,8 @@ onMounted(async () => {
             <h3 class="font-semibold text-text-primary">{{ b.category_name }}</h3>
           </div>
           <div class="flex gap-2 text-sm">
-            <button class="text-text-muted transition-colors hover:text-accent" title="Düzenle" @click="openEdit(b)">✎</button>
-            <button class="text-text-muted transition-colors hover:text-expense" title="Sil" @click="remove(b)">🗑</button>
+            <button class="text-text-muted transition-colors hover:text-accent" :title="t('common.edit')" @click="openEdit(b)">✎</button>
+            <button class="text-text-muted transition-colors hover:text-expense" :title="t('common.delete')" @click="remove(b)">🗑</button>
           </div>
         </div>
 
@@ -153,7 +155,7 @@ onMounted(async () => {
             />
           </div>
           <p v-if="b.rollover_enabled" class="mt-1.5 text-xs text-text-muted">
-            Devreden: {{ formatMoney(b.rollover_amount) }} (aylık limit {{ formatMoney(b.monthly_limit) }})
+            {{ t('budget.rollover', { amount: formatMoney(b.rollover_amount), limit: formatMoney(b.monthly_limit) }) }}
           </p>
         </div>
       </div>
@@ -161,12 +163,12 @@ onMounted(async () => {
 
     <BaseModal
       v-if="modalOpen"
-      :title="editingId == null ? 'Yeni Bütçe' : 'Bütçeyi Düzenle'"
+      :title="editingId == null ? t('budget.newBudgetTitle') : t('budget.editBudgetTitle')"
       @close="modalOpen = false"
     >
       <form class="space-y-4" @submit.prevent="save">
         <div v-if="editingId == null">
-          <label class="mb-1 block text-sm text-text-secondary">Kategori</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('common.category') }}</label>
           <select
             v-model="form.category_id"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
@@ -177,7 +179,7 @@ onMounted(async () => {
           </select>
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Aylık Limit (₺)</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('budget.monthlyLimitTl') }}</label>
           <input
             v-model.number="form.monthly_limit"
             type="number"
@@ -190,7 +192,7 @@ onMounted(async () => {
         <div class="flex items-center gap-2">
           <input id="rollover" v-model="form.rollover_enabled" type="checkbox" class="h-4 w-4" />
           <label class="text-sm text-text-secondary" for="rollover">
-            Devreden bakiye — geçen ay artan bu aya eklensin
+            {{ t('budget.rolloverLabel') }}
           </label>
         </div>
         <p v-if="formError" class="text-sm text-expense">{{ formError }}</p>
@@ -200,13 +202,13 @@ onMounted(async () => {
             class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
             @click="modalOpen = false"
           >
-            İptal
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            Kaydet
+            {{ t('common.save') }}
           </button>
         </div>
       </form>

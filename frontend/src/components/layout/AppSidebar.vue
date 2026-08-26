@@ -19,11 +19,13 @@ import {
   User,
   Wallet,
 } from 'lucide-vue-next'
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useUiStore } from '@/stores/useUiStore'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useNotificationsStore } from '@/stores/useNotificationsStore'
 
+const { t } = useI18n()
 const ui = useUiStore()
 const authStore = useAuthStore()
 const notificationsStore = useNotificationsStore()
@@ -45,52 +47,52 @@ interface NavGroup {
 }
 
 // ready=false → henüz yapılmadı (ileriki günler), tıklanamaz "yakında" olarak görünür
-const groups: NavGroup[] = [
+const groups = computed<NavGroup[]>(() => [
   {
     title: null,
     items: [
-      { label: 'Dashboard', to: '/', icon: markRaw(LayoutDashboard), ready: true },
+      { label: t('sidebar.dashboard'), to: '/', icon: markRaw(LayoutDashboard), ready: true },
     ],
   },
   {
-    title: 'Para Yönetimi',
+    title: t('sidebar.groupMoney'),
     items: [
-      { label: 'Gelirler', to: '/gelirler', icon: markRaw(TrendingUp), ready: true },
-      { label: 'Giderler', to: '/giderler', icon: markRaw(TrendingDown), ready: true },
-      { label: 'Hesaplar', to: '/hesaplar', icon: markRaw(Wallet), ready: true },
-      { label: 'İşlemler', to: '/islemler', icon: markRaw(ListOrdered), ready: true },
-      { label: 'Kartlar', to: '/kartlar', icon: markRaw(CreditCard), ready: true },
-      { label: 'CSV İçe Aktar', to: '/csv-ice-aktar', icon: markRaw(Upload), ready: true },
+      { label: t('sidebar.incomes'), to: '/gelirler', icon: markRaw(TrendingUp), ready: true },
+      { label: t('sidebar.expenses'), to: '/giderler', icon: markRaw(TrendingDown), ready: true },
+      { label: t('sidebar.accounts'), to: '/hesaplar', icon: markRaw(Wallet), ready: true },
+      { label: t('sidebar.transactions'), to: '/islemler', icon: markRaw(ListOrdered), ready: true },
+      { label: t('sidebar.cards'), to: '/kartlar', icon: markRaw(CreditCard), ready: true },
+      { label: t('sidebar.csvImport'), to: '/csv-ice-aktar', icon: markRaw(Upload), ready: true },
     ],
   },
   {
-    title: 'Planlama',
+    title: t('sidebar.groupPlanning'),
     items: [
-      { label: 'Hedefler', to: '/hedefler', icon: markRaw(Target), ready: true },
-      { label: 'Bütçe', to: '/butce', icon: markRaw(PiggyBank), ready: true },
-      { label: 'Abonelikler', to: '/abonelikler', icon: markRaw(Repeat), ready: true },
-      { label: 'Simülatör', to: '/simulasyon', icon: markRaw(Calculator), ready: true },
+      { label: t('sidebar.goals'), to: '/hedefler', icon: markRaw(Target), ready: true },
+      { label: t('sidebar.budget'), to: '/butce', icon: markRaw(PiggyBank), ready: true },
+      { label: t('sidebar.subscriptions'), to: '/abonelikler', icon: markRaw(Repeat), ready: true },
+      { label: t('sidebar.simulator'), to: '/simulasyon', icon: markRaw(Calculator), ready: true },
     ],
   },
   {
-    title: 'Analiz',
+    title: t('sidebar.groupAnalysis'),
     items: [
-      { label: 'Yatırımlar', to: '/yatirimlar', icon: markRaw(LineChart), ready: true },
-      { label: 'Raporlar', to: '/raporlar', icon: markRaw(BarChart3), ready: true },
+      { label: t('sidebar.investments'), to: '/yatirimlar', icon: markRaw(LineChart), ready: true },
+      { label: t('sidebar.reports'), to: '/raporlar', icon: markRaw(BarChart3), ready: true },
     ],
   },
   {
-    title: 'Sistem',
+    title: t('sidebar.groupSystem'),
     items: [
       {
-        label: 'Bildirimler', to: '/bildirimler', icon: markRaw(Bell), ready: true,
+        label: t('sidebar.notifications'), to: '/bildirimler', icon: markRaw(Bell), ready: true,
         badge: () => notificationsStore.unreadCount,
       },
-      { label: 'Profil', to: '/profil', icon: markRaw(User), ready: true },
-      { label: 'Ayarlar', to: '/ayarlar', icon: markRaw(Settings), ready: true },
+      { label: t('sidebar.profile'), to: '/profil', icon: markRaw(User), ready: true },
+      { label: t('sidebar.settings'), to: '/ayarlar', icon: markRaw(Settings), ready: true },
     ],
   },
-]
+])
 
 function isActive(to: string): boolean {
   if (to === '/') return route.path === '/'
@@ -112,7 +114,7 @@ async function handleLogout(): Promise<void> {
   >
     <!-- Logo + collapse -->
     <div class="flex items-center justify-between px-4 py-4">
-      <span v-if="!ui.sidebarCollapsed" class="font-semibold text-white">Finans Paneli</span>
+      <span v-if="!ui.sidebarCollapsed" class="font-semibold text-white">{{ t('sidebar.appName') }}</span>
       <button class="text-text-sidebar transition-colors hover:text-white" @click="ui.toggleSidebar()">
         ☰
       </button>
@@ -158,14 +160,14 @@ async function handleLogout(): Promise<void> {
             v-else
             class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-text-sidebar-faint"
             :class="{ 'justify-center': ui.sidebarCollapsed }"
-            :title="ui.sidebarCollapsed ? item.label + ' (yakında)' : undefined"
+            :title="ui.sidebarCollapsed ? `${item.label} (${t('sidebar.comingSoon')})` : undefined"
           >
             <component :is="item.icon" class="h-4 w-4 shrink-0" />
             <span v-if="!ui.sidebarCollapsed" class="flex-1">{{ item.label }}</span>
             <span
               v-if="!ui.sidebarCollapsed"
               class="rounded bg-white/5 px-1.5 py-0.5 text-[9px] uppercase text-text-sidebar-faint"
-            >yakında</span>
+            >{{ t('sidebar.comingSoon') }}</span>
           </div>
         </template>
       </div>
@@ -186,7 +188,7 @@ async function handleLogout(): Promise<void> {
         <button
           v-if="!ui.sidebarCollapsed"
           class="text-text-sidebar transition-colors hover:text-white"
-          title="Çıkış Yap"
+          :title="t('sidebar.logout')"
           @click="handleLogout"
         >
           ⎋
@@ -195,7 +197,7 @@ async function handleLogout(): Promise<void> {
       <button
         v-if="ui.sidebarCollapsed"
         class="mt-1 w-full rounded-md px-3 py-2 text-center text-sm text-text-sidebar transition-colors hover:bg-white/10 hover:text-white"
-        title="Çıkış Yap"
+        :title="t('sidebar.logout')"
         @click="handleLogout"
       >
         ⎋

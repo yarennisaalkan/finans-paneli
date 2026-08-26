@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BarChart from '@/components/charts/BarChart.vue'
 import PieChart from '@/components/charts/PieChart.vue'
 import TransactionFormModal from '@/components/TransactionFormModal.vue'
@@ -17,6 +18,7 @@ import { formatDate, formatMoney, formatMonth } from '@/lib/utils/format'
 import { useAccountsStore } from '@/stores/useAccountsStore'
 import { useCategoriesStore } from '@/stores/useCategoriesStore'
 
+const { t } = useI18n()
 const accountsStore = useAccountsStore()
 const categoriesStore = useCategoriesStore()
 
@@ -39,7 +41,7 @@ function sourceName(tx: Transaction): string {
   if (tx.account_id != null) {
     return accountsStore.accounts.find((a) => a.id === tx.account_id)?.name ?? '—'
   }
-  if (tx.card_id != null) return 'Kart'
+  if (tx.card_id != null) return t('common.card')
   return '—'
 }
 
@@ -71,7 +73,7 @@ watch(search, () => {
 const { selected, allSelected, toggleAll, toggleOne, clear } = useBulkSelection(filtered)
 async function bulkDelete(): Promise<void> {
   if (selected.value.size === 0) return
-  if (!confirm(`${selected.value.size} gider silinecek. Emin misin?`)) return
+  if (!confirm(t('expenses.confirmDeleteBulk', { count: selected.value.size }))) return
   await Promise.all([...selected.value].map((id) => txApi.deleteTransaction(id)))
   clear()
   await Promise.all([loadExpenses(), accountsStore.fetch()])
@@ -109,7 +111,7 @@ async function onSaved(): Promise<void> {
   await loadExpenses()
 }
 async function remove(tx: Transaction): Promise<void> {
-  if (!confirm('Bu gider silinecek. Emin misin?')) return
+  if (!confirm(t('expenses.confirmDelete'))) return
   await txApi.deleteTransaction(tx.id)
   await Promise.all([loadExpenses(), accountsStore.fetch()])
 }
@@ -127,9 +129,9 @@ onMounted(async () => {
   <div class="p-6">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold text-text-primary">Giderler</h1>
+        <h1 class="text-xl font-semibold text-text-primary">{{ t('expenses.title') }}</h1>
         <p class="mt-1 text-sm text-text-secondary">
-          Toplam gider{{ selectedMonth ? ` (${formatMonth(selectedMonth)})` : '' }}:
+          {{ t('expenses.total') }}{{ selectedMonth ? ` (${formatMonth(selectedMonth)})` : '' }}:
           <span class="font-medium text-expense">{{ formatMoney(total) }}</span>
         </p>
       </div>
@@ -138,14 +140,14 @@ onMounted(async () => {
           v-model="selectedMonth"
           class="rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
         >
-          <option value="">Tüm zamanlar</option>
+          <option value="">{{ t('incomes.allTime') }}</option>
           <option v-for="m in months" :key="m" :value="m">{{ formatMonth(m) }}</option>
         </select>
         <button
           class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           @click="formOpen = true"
         >
-          + Yeni Gider
+          {{ t('expenses.newExpense') }}
         </button>
       </div>
     </div>
@@ -153,7 +155,7 @@ onMounted(async () => {
     <!-- Grafikler -->
     <div class="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-        <h2 class="mb-3 text-sm font-medium text-text-secondary">Aylık Gider (son 6 ay)</h2>
+        <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('expenses.monthlyChart') }}</h2>
         <BarChart
           :categories="monthly.map((m) => m.label)"
           :values="monthly.map((m) => m.total)"
@@ -162,7 +164,7 @@ onMounted(async () => {
       </div>
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
         <h2 class="mb-3 text-sm font-medium text-text-secondary">
-          Kategori Dağılımı{{ selectedMonth ? ` — ${formatMonth(selectedMonth)}` : '' }}
+          {{ t('expenses.categoryDistribution') }}{{ selectedMonth ? ` — ${formatMonth(selectedMonth)}` : '' }}
         </h2>
         <PieChart :data="distribution" />
       </div>
@@ -172,7 +174,7 @@ onMounted(async () => {
     <div class="mb-3 flex items-center justify-between gap-3">
       <input
         v-model="search"
-        placeholder="Ara (açıklama / merchant)"
+        :placeholder="t('expenses.searchPlaceholder')"
         class="w-64 rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
       />
       <button
@@ -180,7 +182,7 @@ onMounted(async () => {
         class="rounded-md bg-expense px-3 py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
         @click="bulkDelete"
       >
-        {{ selected.size }} seçili — Sil
+        {{ t('expenses.selectedDelete', { count: selected.size }) }}
       </button>
     </div>
 
@@ -192,11 +194,11 @@ onMounted(async () => {
             <th class="px-4 py-3">
               <input type="checkbox" :checked="allSelected" @change="toggleAll" />
             </th>
-            <th class="px-4 py-3 font-medium">Tarih</th>
-            <th class="px-4 py-3 font-medium">Hesap</th>
-            <th class="px-4 py-3 font-medium">Kategori</th>
-            <th class="px-4 py-3 font-medium">Açıklama</th>
-            <th class="px-4 py-3 text-right font-medium">Tutar</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.date') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.account') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.category') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.description') }}</th>
+            <th class="px-4 py-3 text-right font-medium">{{ t('common.amount') }}</th>
             <th class="px-4 py-3"></th>
           </tr>
         </thead>
@@ -277,7 +279,7 @@ onMounted(async () => {
               </td>
               <td class="px-4 py-3 text-right">
                 <span class="flex justify-end gap-2">
-                  <button class="text-text-muted transition-colors hover:text-accent" title="Satır içi düzenle" @click="startEdit(tx)">✎</button>
+                  <button class="text-text-muted transition-colors hover:text-accent" :title="t('common.inlineEdit')" @click="startEdit(tx)">✎</button>
                   <button class="text-text-muted transition-colors hover:text-expense" @click="remove(tx)">🗑</button>
                 </span>
               </td>
@@ -285,7 +287,7 @@ onMounted(async () => {
           </tr>
           <tr v-if="filtered.length === 0 && !loading">
             <td colspan="7" class="px-4 py-10 text-center text-text-secondary">
-              Gider bulunamadı.
+              {{ t('expenses.noRecords') }}
             </td>
           </tr>
         </tbody>

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/lib/api/client'
 import { useAuthStore } from '@/stores/useAuthStore'
 
+const { t } = useI18n()
 const authStore = useAuthStore()
 
 const CURRENCIES = ['TRY', 'USD', 'EUR']
@@ -21,9 +23,9 @@ async function saveProfile(): Promise<void> {
   profileError.value = null
   try {
     await authStore.updateProfile({ name: profileForm.name || null, currency: profileForm.currency })
-    profileMessage.value = 'Kaydedildi.'
+    profileMessage.value = t('profile.saved')
   } catch (e) {
-    profileError.value = e instanceof ApiError ? e.message : 'Kaydedilemedi'
+    profileError.value = e instanceof ApiError ? e.message : t('profile.notSaved')
   } finally {
     profileSaving.value = false
   }
@@ -38,7 +40,7 @@ async function savePassword(): Promise<void> {
   passwordError.value = null
   passwordMessage.value = null
   if (passwordForm.new_password !== passwordForm.confirm) {
-    passwordError.value = 'Yeni şifreler eşleşmiyor'
+    passwordError.value = t('profile.passwordMismatch')
     return
   }
   passwordSaving.value = true
@@ -47,12 +49,12 @@ async function savePassword(): Promise<void> {
       current_password: passwordForm.current_password,
       new_password: passwordForm.new_password,
     })
-    passwordMessage.value = 'Şifre değiştirildi.'
+    passwordMessage.value = t('profile.passwordChanged')
     passwordForm.current_password = ''
     passwordForm.new_password = ''
     passwordForm.confirm = ''
   } catch (e) {
-    passwordError.value = e instanceof ApiError ? e.message : 'Şifre değiştirilemedi'
+    passwordError.value = e instanceof ApiError ? e.message : t('profile.passwordChangeError')
   } finally {
     passwordSaving.value = false
   }
@@ -61,15 +63,15 @@ async function savePassword(): Promise<void> {
 
 <template>
   <div class="p-6">
-    <h1 class="mb-6 text-xl font-semibold text-text-primary">Profil</h1>
+    <h1 class="mb-6 text-xl font-semibold text-text-primary">{{ t('profile.title') }}</h1>
 
     <div class="max-w-lg space-y-6">
       <!-- Profil bilgileri -->
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-        <h2 class="mb-4 text-sm font-medium text-text-secondary">Bilgiler</h2>
+        <h2 class="mb-4 text-sm font-medium text-text-secondary">{{ t('profile.infoTitle') }}</h2>
         <form class="space-y-4" @submit.prevent="saveProfile">
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Email</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('profile.email') }}</label>
             <input
               :value="authStore.user?.email"
               disabled
@@ -77,15 +79,15 @@ async function savePassword(): Promise<void> {
             />
           </div>
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Ad</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('profile.name') }}</label>
             <input
               v-model="profileForm.name"
-              placeholder="Adın"
+              :placeholder="t('profile.namePlaceholder')"
               class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
             />
           </div>
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Para Birimi</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('profile.currency') }}</label>
             <select
               v-model="profileForm.currency"
               class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
@@ -100,17 +102,17 @@ async function savePassword(): Promise<void> {
             :disabled="profileSaving"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
-            Kaydet
+            {{ t('common.save') }}
           </button>
         </form>
       </div>
 
       <!-- Şifre değiştir -->
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-        <h2 class="mb-4 text-sm font-medium text-text-secondary">Şifre Değiştir</h2>
+        <h2 class="mb-4 text-sm font-medium text-text-secondary">{{ t('profile.passwordTitle') }}</h2>
         <form class="space-y-4" @submit.prevent="savePassword">
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Mevcut Şifre</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('profile.currentPassword') }}</label>
             <input
               v-model="passwordForm.current_password"
               type="password"
@@ -119,7 +121,7 @@ async function savePassword(): Promise<void> {
             />
           </div>
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Yeni Şifre</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('profile.newPassword') }}</label>
             <input
               v-model="passwordForm.new_password"
               type="password"
@@ -129,7 +131,7 @@ async function savePassword(): Promise<void> {
             />
           </div>
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Yeni Şifre (tekrar)</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('profile.newPasswordAgain') }}</label>
             <input
               v-model="passwordForm.confirm"
               type="password"
@@ -145,7 +147,7 @@ async function savePassword(): Promise<void> {
             :disabled="passwordSaving"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
-            Şifreyi Değiştir
+            {{ t('profile.changePassword') }}
           </button>
         </form>
       </div>

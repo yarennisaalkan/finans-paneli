@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { ApiError } from '@/lib/api/client'
 import * as txApi from '@/lib/api/transactions'
@@ -11,6 +12,7 @@ import {
 import { formatMoney, todayISO } from '@/lib/utils/format'
 import { useAccountsStore } from '@/stores/useAccountsStore'
 
+const { t } = useI18n()
 const accountsStore = useAccountsStore()
 
 const accountTypes = Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[]
@@ -64,12 +66,12 @@ async function save(): Promise<void> {
     }
     modalOpen.value = false
   } catch (e) {
-    formError.value = e instanceof ApiError ? e.message : 'Kaydedilemedi'
+    formError.value = e instanceof ApiError ? e.message : t('common.notSaved')
   }
 }
 
 async function remove(account: Account): Promise<void> {
-  if (!confirm(`"${account.name}" hesabı ve tüm işlemleri silinecek. Emin misin?`)) {
+  if (!confirm(t('accounts.confirmDelete', { name: account.name }))) {
     return
   }
   await accountsStore.remove(account.id)
@@ -100,7 +102,7 @@ function openTransfer(): void {
 async function saveTransfer(): Promise<void> {
   transferError.value = null
   if (transferForm.from_account_id === transferForm.to_account_id) {
-    transferError.value = 'Kaynak ve hedef hesap aynı olamaz'
+    transferError.value = t('accounts.sameAccountError')
     return
   }
   try {
@@ -114,7 +116,7 @@ async function saveTransfer(): Promise<void> {
     await accountsStore.fetch()
     transferOpen.value = false
   } catch (e) {
-    transferError.value = e instanceof ApiError ? e.message : 'Transfer yapılamadı'
+    transferError.value = e instanceof ApiError ? e.message : t('accounts.transferError')
   }
 }
 
@@ -125,9 +127,9 @@ onMounted(accountsStore.fetch)
   <div class="p-6">
     <div class="mb-6 flex items-center justify-between">
       <div>
-        <h1 class="text-xl font-semibold text-text-primary">Hesaplar</h1>
+        <h1 class="text-xl font-semibold text-text-primary">{{ t('accounts.title') }}</h1>
         <p class="mt-1 text-sm text-text-secondary">
-          Toplam bakiye:
+          {{ t('accounts.totalBalance') }}:
           <span class="font-medium text-text-primary">{{ formatMoney(totalBalance) }}</span>
         </p>
       </div>
@@ -136,13 +138,13 @@ onMounted(accountsStore.fetch)
           class="rounded-md border border-border px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-bg-hover"
           @click="openTransfer"
         >
-          ⇄ Transfer
+          {{ t('accounts.transfer') }}
         </button>
         <button
           class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           @click="openCreate"
         >
-          + Yeni Hesap
+          {{ t('accounts.newAccount') }}
         </button>
       </div>
     </div>
@@ -151,7 +153,7 @@ onMounted(accountsStore.fetch)
       v-if="accountsStore.accounts.length === 0 && !accountsStore.loading"
       class="rounded-lg border border-dashed border-border-strong p-10 text-center text-text-secondary"
     >
-      Henüz hesap yok. İlk hesabını ekleyerek başla.
+      {{ t('accounts.empty') }}
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -170,14 +172,14 @@ onMounted(accountsStore.fetch)
           <div class="flex gap-2 text-sm">
             <button
               class="text-text-muted transition-colors hover:text-accent"
-              title="Düzenle"
+              :title="t('common.edit')"
               @click="openEdit(account)"
             >
               ✎
             </button>
             <button
               class="text-text-muted transition-colors hover:text-expense"
-              title="Sil"
+              :title="t('common.delete')"
               @click="remove(account)"
             >
               🗑
@@ -192,12 +194,12 @@ onMounted(accountsStore.fetch)
 
     <BaseModal
       v-if="modalOpen"
-      :title="editingId == null ? 'Yeni Hesap' : 'Hesabı Düzenle'"
+      :title="editingId == null ? t('accounts.newAccountTitle') : t('accounts.editAccountTitle')"
       @close="modalOpen = false"
     >
       <form class="space-y-4" @submit.prevent="save">
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Hesap Adı</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('accounts.accountName') }}</label>
           <input
             v-model="form.name"
             required
@@ -205,18 +207,18 @@ onMounted(accountsStore.fetch)
           />
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Tür</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('accounts.type') }}</label>
           <select
             v-model="form.type"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
           >
-            <option v-for="t in accountTypes" :key="t" :value="t">
-              {{ ACCOUNT_TYPE_LABELS[t] }}
+            <option v-for="at in accountTypes" :key="at" :value="at">
+              {{ ACCOUNT_TYPE_LABELS[at] }}
             </option>
           </select>
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Başlangıç Bakiyesi (₺)</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('accounts.startingBalance') }}</label>
           <input
             v-model.number="form.starting_balance"
             type="number"
@@ -231,13 +233,13 @@ onMounted(accountsStore.fetch)
             class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
             @click="modalOpen = false"
           >
-            İptal
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            Kaydet
+            {{ t('common.save') }}
           </button>
         </div>
       </form>
@@ -246,12 +248,12 @@ onMounted(accountsStore.fetch)
     <!-- Transfer modalı -->
     <BaseModal
       v-if="transferOpen"
-      title="Hesaplar Arası Transfer"
+      :title="t('accounts.transferModalTitle')"
       @close="transferOpen = false"
     >
       <form class="space-y-4" @submit.prevent="saveTransfer">
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Kaynak Hesap</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('accounts.fromAccount') }}</label>
           <select
             v-model="transferForm.from_account_id"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
@@ -262,7 +264,7 @@ onMounted(accountsStore.fetch)
           </select>
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Hedef Hesap</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('accounts.toAccount') }}</label>
           <select
             v-model="transferForm.to_account_id"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
@@ -274,7 +276,7 @@ onMounted(accountsStore.fetch)
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Tutar (₺)</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('accounts.amountTl') }}</label>
             <input
               v-model.number="transferForm.amount"
               type="number"
@@ -285,7 +287,7 @@ onMounted(accountsStore.fetch)
             />
           </div>
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Tarih</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('common.date') }}</label>
             <input
               v-model="transferForm.date"
               type="date"
@@ -295,7 +297,7 @@ onMounted(accountsStore.fetch)
           </div>
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Açıklama</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('common.description') }}</label>
           <input
             v-model="transferForm.note"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
@@ -308,13 +310,13 @@ onMounted(accountsStore.fetch)
             class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
             @click="transferOpen = false"
           >
-            İptal
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            Transfer Et
+            {{ t('accounts.doTransfer') }}
           </button>
         </div>
       </form>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useBulkSelection } from '@/composables/useBulkSelection'
 import * as txApi from '@/lib/api/transactions'
 import type { Transaction } from '@/lib/types/transaction'
@@ -7,6 +8,7 @@ import { formatDate, formatMoney, todayISO } from '@/lib/utils/format'
 import { useAccountsStore } from '@/stores/useAccountsStore'
 import { useCategoriesStore } from '@/stores/useCategoriesStore'
 
+const { t } = useI18n()
 const accountsStore = useAccountsStore()
 const categoriesStore = useCategoriesStore()
 
@@ -32,7 +34,7 @@ function sourceName(tx: Transaction): string {
   if (tx.account_id != null) {
     return accountsStore.accounts.find((a) => a.id === tx.account_id)?.name ?? '—'
   }
-  if (tx.card_id != null) return 'Kart'
+  if (tx.card_id != null) return t('common.card')
   return '—'
 }
 
@@ -103,7 +105,7 @@ const editableTransactions = computed(() => transactions.value.filter(isEditable
 const { selected, allSelected, toggleAll, toggleOne, clear } = useBulkSelection(editableTransactions)
 async function bulkDelete(): Promise<void> {
   if (selected.value.size === 0) return
-  if (!confirm(`${selected.value.size} işlem silinecek. Emin misin?`)) return
+  if (!confirm(t('transactions.confirmDeleteBulk', { count: selected.value.size }))) return
   await Promise.all([...selected.value].map((id) => txApi.deleteTransaction(id)))
   clear()
   await Promise.all([load(), accountsStore.fetch()])
@@ -139,7 +141,7 @@ async function saveEdit(id: number): Promise<void> {
 }
 
 async function remove(tx: Transaction): Promise<void> {
-  if (!confirm('Bu işlem silinecek. Emin misin?')) return
+  if (!confirm(t('transactions.confirmDelete'))) return
   await txApi.deleteTransaction(tx.id)
   await Promise.all([load(), accountsStore.fetch()])
 }
@@ -152,61 +154,60 @@ onMounted(async () => {
 <template>
   <div class="p-6">
     <div class="mb-6">
-      <h1 class="text-xl font-semibold text-text-primary">İşlemler</h1>
+      <h1 class="text-xl font-semibold text-text-primary">{{ t('transactions.title') }}</h1>
       <p class="mt-1 text-sm text-text-secondary">
-        Tüm hareketler — gelir, gider ve transferler. Yeni kayıt için Gelirler/Giderler,
-        transfer için Hesaplar sayfasını kullan.
+        {{ t('transactions.subtitle') }}
       </p>
     </div>
 
     <!-- Filtreler -->
     <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
       <div>
-        <label class="mb-1 block text-xs text-text-muted">Ara</label>
+        <label class="mb-1 block text-xs text-text-muted">{{ t('common.search') }}</label>
         <input
           v-model="filters.search"
-          placeholder="Ara"
+          :placeholder="t('common.search')"
           class="w-full rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
         />
       </div>
       <div>
-        <label class="mb-1 block text-xs text-text-muted">Tür</label>
+        <label class="mb-1 block text-xs text-text-muted">{{ t('accounts.type') }}</label>
         <select
           v-model="filters.type"
           class="w-full rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
         >
-          <option value="">Tüm türler</option>
-          <option value="income">Gelir</option>
-          <option value="expense">Gider</option>
-          <option value="transfer">Transfer</option>
+          <option value="">{{ t('common.allTypes') }}</option>
+          <option value="income">{{ t('common.income') }}</option>
+          <option value="expense">{{ t('common.expense') }}</option>
+          <option value="transfer">{{ t('common.transfer') }}</option>
         </select>
       </div>
       <div>
-        <label class="mb-1 block text-xs text-text-muted">Hesap</label>
+        <label class="mb-1 block text-xs text-text-muted">{{ t('common.account') }}</label>
         <select
           v-model="filters.account_id"
           class="w-full rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
         >
-          <option value="">Tüm hesaplar</option>
+          <option value="">{{ t('transactions.allAccounts') }}</option>
           <option v-for="a in accountsStore.accounts" :key="a.id" :value="a.id">
             {{ a.name }}
           </option>
         </select>
       </div>
       <div>
-        <label class="mb-1 block text-xs text-text-muted">Kategori</label>
+        <label class="mb-1 block text-xs text-text-muted">{{ t('common.category') }}</label>
         <select
           v-model="filters.category_id"
           class="w-full rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
         >
-          <option value="">Tüm kategoriler</option>
+          <option value="">{{ t('transactions.allCategories') }}</option>
           <option v-for="c in allCategories" :key="c.id" :value="c.id">
             {{ c.name }}
           </option>
         </select>
       </div>
       <div>
-        <label class="mb-1 block text-xs text-text-muted">Başlangıç Tarihi</label>
+        <label class="mb-1 block text-xs text-text-muted">{{ t('transactions.dateFrom') }}</label>
         <input
           v-model="filters.date_from"
           type="date"
@@ -214,7 +215,7 @@ onMounted(async () => {
         />
       </div>
       <div>
-        <label class="mb-1 block text-xs text-text-muted">Bitiş Tarihi</label>
+        <label class="mb-1 block text-xs text-text-muted">{{ t('transactions.dateTo') }}</label>
         <input
           v-model="filters.date_to"
           type="date"
@@ -225,7 +226,7 @@ onMounted(async () => {
 
     <label class="mb-4 flex items-center gap-2 text-sm text-text-secondary">
       <input v-model="filters.include_future" type="checkbox" />
-      Gelecek işlemleri de göster (henüz vadesi gelmemiş taksitler)
+      {{ t('transactions.showFuture') }}
     </label>
 
     <div v-if="selected.size > 0" class="mb-3 flex justify-end">
@@ -233,7 +234,7 @@ onMounted(async () => {
         class="rounded-md bg-expense px-3 py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
         @click="bulkDelete"
       >
-        {{ selected.size }} seçili — Sil
+        {{ t('transactions.selectedDelete', { count: selected.size }) }}
       </button>
     </div>
 
@@ -245,11 +246,11 @@ onMounted(async () => {
             <th class="px-4 py-3">
               <input type="checkbox" :checked="allSelected" @change="toggleAll" />
             </th>
-            <th class="px-4 py-3 font-medium">Tarih</th>
-            <th class="px-4 py-3 font-medium">Hesap</th>
-            <th class="px-4 py-3 font-medium">Kategori</th>
-            <th class="px-4 py-3 font-medium">Açıklama</th>
-            <th class="px-4 py-3 text-right font-medium">Tutar</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.date') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.account') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.category') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.description') }}</th>
+            <th class="px-4 py-3 text-right font-medium">{{ t('common.amount') }}</th>
             <th class="px-4 py-3"></th>
           </tr>
         </thead>
@@ -319,7 +320,7 @@ onMounted(async () => {
                   v-if="isFuture(tx)"
                   class="ml-1.5 rounded-full bg-accent-light px-2 py-0.5 text-xs font-medium text-accent"
                 >
-                  Planlanan
+                  {{ t('transactions.planned') }}
                 </span>
               </td>
               <td class="px-4 py-3 text-text-primary">{{ sourceName(tx) }}</td>
@@ -331,7 +332,7 @@ onMounted(async () => {
                   <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: tx.category.color }" />
                   {{ tx.category.name }}
                 </span>
-                <span v-else-if="tx.transfer_group_id" class="text-text-muted">Transfer</span>
+                <span v-else-if="tx.transfer_group_id" class="text-text-muted">{{ t('common.transfer') }}</span>
                 <span v-else class="text-text-muted">—</span>
               </td>
               <td class="px-4 py-3 text-text-secondary">{{ tx.note || tx.merchant || '—' }}</td>
@@ -346,12 +347,12 @@ onMounted(async () => {
                   <button
                     v-if="isEditable(tx)"
                     class="text-text-muted transition-colors hover:text-accent"
-                    title="Satır içi düzenle"
+                    :title="t('common.inlineEdit')"
                     @click="startEdit(tx)"
                   >
                     ✎
                   </button>
-                  <button class="text-text-muted transition-colors hover:text-expense" title="Sil" @click="remove(tx)">
+                  <button class="text-text-muted transition-colors hover:text-expense" :title="t('common.delete')" @click="remove(tx)">
                     🗑
                   </button>
                 </span>
@@ -360,7 +361,7 @@ onMounted(async () => {
           </tr>
           <tr v-if="transactions.length === 0 && !loading">
             <td colspan="7" class="px-4 py-10 text-center text-text-secondary">
-              İşlem bulunamadı.
+              {{ t('transactions.noRecords') }}
             </td>
           </tr>
         </tbody>

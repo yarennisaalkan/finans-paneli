@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { ApiError } from '@/lib/api/client'
 import type { Card } from '@/lib/types/card'
 import { formatMoney } from '@/lib/utils/format'
 import { useCardsStore } from '@/stores/useCardsStore'
 
+const { t } = useI18n()
 const cardsStore = useCardsStore()
 const router = useRouter()
 
@@ -50,13 +52,13 @@ async function save(): Promise<void> {
     }
     modalOpen.value = false
   } catch (e) {
-    formError.value = e instanceof ApiError ? e.message : 'Kaydedilemedi'
+    formError.value = e instanceof ApiError ? e.message : t('common.notSaved')
   }
 }
 
 async function remove(card: Card, event: Event): Promise<void> {
   event.stopPropagation()
-  if (!confirm(`"${card.name}" kartı ve tüm harcamaları silinecek. Emin misin?`)) return
+  if (!confirm(t('cards.confirmDelete', { name: card.name }))) return
   await cardsStore.remove(card.id)
 }
 
@@ -82,12 +84,12 @@ onMounted(cardsStore.fetch)
 <template>
   <div class="p-6">
     <div class="mb-6 flex items-center justify-between">
-      <h1 class="text-xl font-semibold text-text-primary">Kartlar</h1>
+      <h1 class="text-xl font-semibold text-text-primary">{{ t('cards.title') }}</h1>
       <button
         class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
         @click="openCreate"
       >
-        + Yeni Kart
+        {{ t('cards.newCard') }}
       </button>
     </div>
 
@@ -95,7 +97,7 @@ onMounted(cardsStore.fetch)
       v-if="cardsStore.cards.length === 0 && !cardsStore.loading"
       class="rounded-lg border border-dashed border-border-strong p-10 text-center text-text-secondary"
     >
-      Henüz kart yok. İlk kartını ekleyerek başla.
+      {{ t('cards.empty') }}
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -109,20 +111,20 @@ onMounted(cardsStore.fetch)
           <div>
             <h3 class="font-semibold text-text-primary">{{ card.name }}</h3>
             <span class="text-xs text-text-muted">
-              Kesim: {{ card.statement_day }} · Son ödeme: {{ card.due_day }}
+              {{ t('cards.statementDue', { statement: card.statement_day, due: card.due_day }) }}
             </span>
           </div>
           <div class="flex gap-2 text-sm">
             <button
               class="text-text-muted transition-colors hover:text-accent"
-              title="Düzenle"
+              :title="t('common.edit')"
               @click.stop="openEdit(card)"
             >
               ✎
             </button>
             <button
               class="text-text-muted transition-colors hover:text-expense"
-              title="Sil"
+              :title="t('common.delete')"
               @click="remove(card, $event)"
             >
               🗑
@@ -132,7 +134,7 @@ onMounted(cardsStore.fetch)
 
         <div class="mt-4">
           <div class="flex items-baseline justify-between text-sm">
-            <span class="text-text-secondary">Borç</span>
+            <span class="text-text-secondary">{{ t('cards.debt') }}</span>
             <span class="font-medium text-text-primary">{{ formatMoney(card.current_debt) }}</span>
           </div>
           <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-bg-hover">
@@ -145,12 +147,12 @@ onMounted(cardsStore.fetch)
             />
           </div>
           <div class="mt-1.5 flex items-baseline justify-between text-xs">
-            <span class="text-text-muted">Limit {{ formatMoney(card.credit_limit) }}</span>
+            <span class="text-text-muted">{{ t('cards.limit', { amount: formatMoney(card.credit_limit) }) }}</span>
             <span
               class="font-medium"
               :class="Number(card.available_limit) < 0 ? 'text-expense' : 'text-text-secondary'"
             >
-              Kullanılabilir {{ formatMoney(card.available_limit) }}
+              {{ t('cards.available', { amount: formatMoney(card.available_limit) }) }}
             </span>
           </div>
         </div>
@@ -159,12 +161,12 @@ onMounted(cardsStore.fetch)
 
     <BaseModal
       v-if="modalOpen"
-      :title="editingId == null ? 'Yeni Kart' : 'Kartı Düzenle'"
+      :title="editingId == null ? t('cards.newCardTitle') : t('cards.editCardTitle')"
       @close="modalOpen = false"
     >
       <form class="space-y-4" @submit.prevent="save">
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Kart Adı</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('cards.cardName') }}</label>
           <input
             v-model="form.name"
             required
@@ -172,7 +174,7 @@ onMounted(cardsStore.fetch)
           />
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Limit (₺)</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('cards.limitTl') }}</label>
           <input
             v-model.number="form.credit_limit"
             type="number"
@@ -184,7 +186,7 @@ onMounted(cardsStore.fetch)
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Ekstre Kesim Günü</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('cards.statementDay') }}</label>
             <input
               v-model.number="form.statement_day"
               type="number"
@@ -195,7 +197,7 @@ onMounted(cardsStore.fetch)
             />
           </div>
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Son Ödeme Günü</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('cards.dueDay') }}</label>
             <input
               v-model.number="form.due_day"
               type="number"
@@ -213,13 +215,13 @@ onMounted(cardsStore.fetch)
             class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
             @click="modalOpen = false"
           >
-            İptal
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            Kaydet
+            {{ t('common.save') }}
           </button>
         </div>
       </form>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BarChart from '@/components/charts/BarChart.vue'
 import PieChart from '@/components/charts/PieChart.vue'
 import RecurringFormModal from '@/components/RecurringFormModal.vue'
@@ -20,6 +21,7 @@ import { useAccountsStore } from '@/stores/useAccountsStore'
 import { useCategoriesStore } from '@/stores/useCategoriesStore'
 import { useRecurringStore } from '@/stores/useRecurringStore'
 
+const { t } = useI18n()
 const accountsStore = useAccountsStore()
 const categoriesStore = useCategoriesStore()
 const recurringStore = useRecurringStore()
@@ -73,7 +75,7 @@ watch(search, () => {
 const { selected, allSelected, toggleAll, toggleOne, clear } = useBulkSelection(filtered)
 async function bulkDelete(): Promise<void> {
   if (selected.value.size === 0) return
-  if (!confirm(`${selected.value.size} gelir silinecek. Emin misin?`)) return
+  if (!confirm(t('incomes.confirmDeleteBulk', { count: selected.value.size }))) return
   await Promise.all([...selected.value].map((id) => txApi.deleteTransaction(id)))
   clear()
   await Promise.all([loadIncomes(), accountsStore.fetch()])
@@ -116,12 +118,12 @@ async function onRecurringSaved(): Promise<void> {
   recurringOpen.value = false
 }
 async function remove(tx: Transaction): Promise<void> {
-  if (!confirm('Bu gelir silinecek. Emin misin?')) return
+  if (!confirm(t('incomes.confirmDelete'))) return
   await txApi.deleteTransaction(tx.id)
   await Promise.all([loadIncomes(), accountsStore.fetch()])
 }
 async function removeRecurring(id: number): Promise<void> {
-  if (!confirm('Bu tekrarlayan gelir silinecek. Emin misin?')) return
+  if (!confirm(t('incomes.confirmDeleteRecurring'))) return
   await recurringStore.remove(id)
 }
 
@@ -139,9 +141,9 @@ onMounted(async () => {
   <div class="p-6">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold text-text-primary">Gelirler</h1>
+        <h1 class="text-xl font-semibold text-text-primary">{{ t('incomes.title') }}</h1>
         <p class="mt-1 text-sm text-text-secondary">
-          Toplam gelir{{ selectedMonth ? ` (${formatMonth(selectedMonth)})` : '' }}:
+          {{ t('incomes.total') }}{{ selectedMonth ? ` (${formatMonth(selectedMonth)})` : '' }}:
           <span class="font-medium text-income">{{ formatMoney(total) }}</span>
         </p>
       </div>
@@ -150,14 +152,14 @@ onMounted(async () => {
           v-model="selectedMonth"
           class="rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
         >
-          <option value="">Tüm zamanlar</option>
+          <option value="">{{ t('incomes.allTime') }}</option>
           <option v-for="m in months" :key="m" :value="m">{{ formatMonth(m) }}</option>
         </select>
         <button
           class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           @click="openCreate"
         >
-          + Yeni Gelir
+          {{ t('incomes.newIncome') }}
         </button>
       </div>
     </div>
@@ -165,7 +167,7 @@ onMounted(async () => {
     <!-- Grafikler -->
     <div class="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
-        <h2 class="mb-3 text-sm font-medium text-text-secondary">Aylık Gelir (son 6 ay)</h2>
+        <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('incomes.monthlyChart') }}</h2>
         <BarChart
           :categories="monthly.map((m) => m.label)"
           :values="monthly.map((m) => m.total)"
@@ -174,7 +176,7 @@ onMounted(async () => {
       </div>
       <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
         <h2 class="mb-3 text-sm font-medium text-text-secondary">
-          Kategori Dağılımı{{ selectedMonth ? ` — ${formatMonth(selectedMonth)}` : '' }}
+          {{ t('incomes.categoryDistribution') }}{{ selectedMonth ? ` — ${formatMonth(selectedMonth)}` : '' }}
         </h2>
         <PieChart :data="distribution" />
       </div>
@@ -183,19 +185,19 @@ onMounted(async () => {
     <!-- Tekrarlayan gelirler -->
     <div class="mb-6 rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
       <div class="mb-3 flex items-center justify-between">
-        <h2 class="text-sm font-medium text-text-secondary">Tekrarlayan Gelirler</h2>
+        <h2 class="text-sm font-medium text-text-secondary">{{ t('incomes.recurringIncomes') }}</h2>
         <button
           class="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-bg-hover"
           @click="recurringOpen = true"
         >
-          + Ekle
+          {{ t('common.add') }}
         </button>
       </div>
       <div
         v-if="recurringIncomes.length === 0"
         class="py-4 text-center text-sm text-text-muted"
       >
-        Henüz tekrarlayan gelir yok.
+        {{ t('incomes.noRecurring') }}
       </div>
       <ul v-else class="divide-y divide-border">
         <li
@@ -204,9 +206,9 @@ onMounted(async () => {
           class="flex items-center justify-between py-2.5 text-sm"
         >
           <div>
-            <span class="text-text-primary">{{ r.note || 'Tekrarlayan gelir' }}</span>
+            <span class="text-text-primary">{{ r.note || t('incomes.recurringIncomeDefault') }}</span>
             <span class="ml-2 text-xs text-text-muted">
-              {{ FREQUENCY_LABELS[r.frequency] }} · sıradaki {{ formatDate(r.next_due_date) }}
+              {{ FREQUENCY_LABELS[r.frequency] }} · {{ t('incomes.next') }} {{ formatDate(r.next_due_date) }}
             </span>
           </div>
           <div class="flex items-center gap-3">
@@ -226,7 +228,7 @@ onMounted(async () => {
     <div class="mb-3 flex items-center justify-between gap-3">
       <input
         v-model="search"
-        placeholder="Ara (açıklama / kaynak)"
+        :placeholder="t('incomes.searchPlaceholder')"
         class="w-64 rounded-md border border-border bg-bg-card px-3 py-2 text-sm text-text-primary outline-none focus:border-accent"
       />
       <button
@@ -234,7 +236,7 @@ onMounted(async () => {
         class="rounded-md bg-expense px-3 py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
         @click="bulkDelete"
       >
-        {{ selected.size }} seçili — Sil
+        {{ t('incomes.selectedDelete', { count: selected.size }) }}
       </button>
     </div>
 
@@ -246,11 +248,11 @@ onMounted(async () => {
             <th class="px-4 py-3">
               <input type="checkbox" :checked="allSelected" @change="toggleAll" />
             </th>
-            <th class="px-4 py-3 font-medium">Tarih</th>
-            <th class="px-4 py-3 font-medium">Hesap</th>
-            <th class="px-4 py-3 font-medium">Kategori</th>
-            <th class="px-4 py-3 font-medium">Açıklama</th>
-            <th class="px-4 py-3 text-right font-medium">Tutar</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.date') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.account') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.category') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('common.description') }}</th>
+            <th class="px-4 py-3 text-right font-medium">{{ t('common.amount') }}</th>
             <th class="px-4 py-3"></th>
           </tr>
         </thead>
@@ -331,7 +333,7 @@ onMounted(async () => {
               </td>
               <td class="px-4 py-3 text-right">
                 <span class="flex justify-end gap-2">
-                  <button class="text-text-muted transition-colors hover:text-accent" title="Satır içi düzenle" @click="startEdit(tx)">✎</button>
+                  <button class="text-text-muted transition-colors hover:text-accent" :title="t('common.inlineEdit')" @click="startEdit(tx)">✎</button>
                   <button class="text-text-muted transition-colors hover:text-expense" @click="remove(tx)">🗑</button>
                 </span>
               </td>
@@ -339,7 +341,7 @@ onMounted(async () => {
           </tr>
           <tr v-if="filtered.length === 0 && !loading">
             <td colspan="7" class="px-4 py-10 text-center text-text-secondary">
-              {{ selectedMonth ? 'Bu ayda gelir kaydı yok.' : 'Henüz gelir kaydı yok.' }}
+              {{ selectedMonth ? t('incomes.noRecordsMonth') : t('incomes.noRecordsAll') }}
             </td>
           </tr>
         </tbody>

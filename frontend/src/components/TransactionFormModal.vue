@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { ApiError } from '@/lib/api/client'
 import type { Transaction, TransactionType } from '@/lib/types/transaction'
@@ -14,14 +15,15 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 
+const { t } = useI18n()
 const accountsStore = useAccountsStore()
 const categoriesStore = useCategoriesStore()
 const txStore = useTransactionsStore()
 
 const isExpense = computed(() => props.fixedType === 'expense')
 const title = computed(() => {
-  const noun = isExpense.value ? 'Gider' : 'Gelir'
-  return props.editing ? `${noun} Düzenle` : `Yeni ${noun}`
+  const noun = isExpense.value ? t('transactionModal.expenseNoun') : t('transactionModal.incomeNoun')
+  return props.editing ? t('transactionModal.editTitle', { noun }) : t('transactionModal.newTitle', { noun })
 })
 
 const categories = computed(() =>
@@ -60,7 +62,7 @@ async function save(): Promise<void> {
     await accountsStore.fetch()
     emit('saved')
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : 'Kaydedilemedi'
+    error.value = e instanceof ApiError ? e.message : t('common.notSaved')
   }
 }
 </script>
@@ -70,7 +72,7 @@ async function save(): Promise<void> {
     <form class="space-y-4" @submit.prevent="save">
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Hesap</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('common.account') }}</label>
           <select
             v-model="form.account_id"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
@@ -81,7 +83,7 @@ async function save(): Promise<void> {
           </select>
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Tutar (₺)</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('accounts.amountTl') }}</label>
           <input
             v-model.number="form.amount"
             type="number"
@@ -94,7 +96,7 @@ async function save(): Promise<void> {
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Tarih</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('common.date') }}</label>
           <input
             v-model="form.date"
             type="date"
@@ -104,13 +106,13 @@ async function save(): Promise<void> {
         </div>
         <div>
           <label class="mb-1 block text-sm text-text-secondary">
-            Kategori <span class="text-text-muted">(boş = otomatik)</span>
+            {{ t('common.category') }} <span class="text-text-muted">{{ t('transactionModal.categoryHint') }}</span>
           </label>
           <select
             v-model="form.category_id"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
           >
-            <option value="">Otomatik</option>
+            <option value="">{{ t('transactionModal.auto') }}</option>
             <option v-for="c in categories" :key="c.id" :value="c.id">
               {{ c.name }}
             </option>
@@ -119,7 +121,7 @@ async function save(): Promise<void> {
       </div>
       <div>
         <label class="mb-1 block text-sm text-text-secondary">
-          {{ isExpense ? 'Merchant (örn. MIGROS)' : 'Kaynak (örn. Şirket adı)' }}
+          {{ isExpense ? t('transactionModal.merchantExpense') : t('transactionModal.merchantIncome') }}
         </label>
         <input
           v-model="form.merchant"
@@ -127,7 +129,7 @@ async function save(): Promise<void> {
         />
       </div>
       <div>
-        <label class="mb-1 block text-sm text-text-secondary">Açıklama</label>
+        <label class="mb-1 block text-sm text-text-secondary">{{ t('common.description') }}</label>
         <input
           v-model="form.note"
           class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
@@ -140,13 +142,13 @@ async function save(): Promise<void> {
           class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
           @click="emit('close')"
         >
-          İptal
+          {{ t('common.cancel') }}
         </button>
         <button
           type="submit"
           class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
         >
-          Kaydet
+          {{ t('common.save') }}
         </button>
       </div>
     </form>

@@ -6,11 +6,14 @@ import './echarts'
 import { chartTheme } from './theme'
 import { formatMoney } from '@/lib/utils/format'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   categories: string[]
   income: number[]
   expense: number[]
-}>()
+  height?: string
+}>(), {
+  height: '16rem',
+})
 
 const { t: i18nT } = useI18n()
 const money = (v: number) => formatMoney(v)
@@ -60,5 +63,5 @@ const option = computed(() => {
 </script>
 
 <template>
-  <VChart :option="option" autoresize class="h-64 w-full" />
+  <VChart :option="option" autoresize class="w-full" :style="{ height }" />
 </template>

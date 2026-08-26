@@ -7,7 +7,9 @@ import { chartTheme } from './theme'
 import type { CategorySlice } from '@/lib/business/summary'
 import { formatMoney } from '@/lib/utils/format'
 
-const props = defineProps<{ data: CategorySlice[] }>()
+const props = withDefaults(defineProps<{ data: CategorySlice[]; height?: string }>(), {
+  height: '16rem',
+})
 
 const { t } = useI18n()
 const money = (v: number) => formatMoney(v)
@@ -44,10 +46,11 @@ const option = computed(() => {
 </script>
 
 <template>
-  <VChart v-if="data.length" :option="option" autoresize class="h-64 w-full" />
+  <VChart v-if="data.length" :option="option" autoresize class="w-full" :style="{ height }" />
   <div
     v-else
-    class="flex h-64 items-center justify-center text-sm text-text-secondary"
+    class="flex items-center justify-center text-sm text-text-secondary"
+    :style="{ height }"
   >
     {{ t('charts.noData') }}
   </div>

@@ -90,16 +90,16 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="p-6">
+  <div class="h-screen overflow-y-auto p-6">
     <h1 class="mb-4 text-xl font-semibold text-text-primary">{{ t('dashboard.title') }}</h1>
 
     <div
       v-if="dashboardStore.summary"
-      class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:grid-rows-[1fr_1fr_1fr] lg:h-[calc(100vh-8rem)] lg:items-stretch"
+      class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:grid-rows-[auto_320px_320px] lg:items-stretch"
     >
       <!-- Satır 1 sol: 4 KPI satırı, tek kart içinde -->
-      <div class="flex h-full min-h-0 flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-bg-card shadow-[var(--shadow)]">
-        <div class="flex flex-1 items-center justify-between gap-2 border-l-4 border-accent px-3.5">
+      <div class="flex h-full flex-col divide-y divide-border rounded-lg border border-border bg-bg-card shadow-[var(--shadow)]">
+        <div class="flex flex-1 items-center justify-between gap-2 rounded-t-lg border-l-4 border-accent px-3.5">
           <div class="flex items-center gap-2 text-text-secondary">
             <Wallet class="h-3.5 w-3.5 shrink-0" />
             <span class="text-xs">{{ t('dashboard.totalBalance') }}</span>
@@ -135,7 +135,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="flex flex-1 items-center justify-between gap-2 px-3.5">
+        <div class="flex flex-1 items-center justify-between gap-2 rounded-b-lg px-3.5">
           <div class="flex items-center gap-2 text-text-secondary">
             <Percent class="h-3.5 w-3.5 shrink-0" />
             <span class="text-xs">{{ t('dashboard.savingsRate') }}</span>
@@ -147,10 +147,10 @@ onMounted(async () => {
       </div>
 
       <!-- Satır 1 sağ: Takvim -->
-      <CalendarWidget class="h-full min-h-0" />
+      <CalendarWidget class="h-full" />
 
       <!-- Satır 2 sol: Finansal Sağlık Skoru -->
-      <div class="h-full min-h-0 overflow-y-auto rounded-lg border border-border bg-bg-card p-4 shadow-[var(--shadow)]">
+      <div class="h-full rounded-lg border border-border bg-bg-card p-4 shadow-[var(--shadow)]">
         <h2 class="mb-2 text-xs font-medium text-text-secondary">{{ t('dashboard.healthScore') }}</h2>
         <p class="text-3xl font-bold" :class="healthColor">{{ dashboardStore.summary.health_score }}<span class="text-base text-text-muted">/100</span></p>
         <div class="mt-3 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
@@ -171,23 +171,24 @@ onMounted(async () => {
       </div>
 
       <!-- Satır 2 sağ: Gelir-Gider grafiği -->
-      <div class="h-full min-h-0 overflow-y-auto rounded-lg border border-border bg-bg-card p-4 shadow-[var(--shadow)]">
+      <div class="h-full rounded-lg border border-border bg-bg-card p-4 shadow-[var(--shadow)]">
         <h2 class="mb-2 text-xs font-medium text-text-secondary">{{ t('dashboard.incomeExpenseChart') }}</h2>
         <IncomeExpenseBarChart
           :categories="monthlyCategories"
           :income="monthlyIncome"
           :expense="monthlyExpense"
+          height="220px"
         />
       </div>
 
       <!-- Satır 3 sol: Gider Dağılımı -->
-      <div class="h-full min-h-0 overflow-y-auto rounded-lg border border-border bg-bg-card p-4 shadow-[var(--shadow)]">
+      <div class="h-full rounded-lg border border-border bg-bg-card p-4 shadow-[var(--shadow)]">
         <h2 class="mb-2 text-xs font-medium text-text-secondary">{{ t('dashboard.expenseDistribution') }}</h2>
-        <PieChart :data="categoryPie" />
+        <PieChart :data="categoryPie" height="220px" />
       </div>
 
       <!-- Satır 3 sağ: Yaklaşan Ödemeler -->
-      <div class="h-full min-h-0 overflow-y-auto rounded-lg border border-border bg-bg-card p-4 shadow-[var(--shadow)]">
+      <div class="h-full rounded-lg border border-border bg-bg-card p-4 shadow-[var(--shadow)]">
         <h2 class="mb-2 text-xs font-medium text-text-secondary">{{ t('dashboard.upcomingPayments') }}</h2>
         <div v-if="dashboardStore.summary.upcoming_payments.length === 0" class="py-6 text-center text-sm text-text-secondary">
           {{ t('dashboard.noUpcomingPayments') }}

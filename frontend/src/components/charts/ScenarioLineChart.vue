@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import VChart from 'vue-echarts'
+import { useI18n } from 'vue-i18n'
 import './echarts'
 import { chartTheme } from './theme'
+import { formatMoney } from '@/lib/utils/format'
 
 const props = defineProps<{
   categories: string[]
   series: { name: string; color: string; data: number[] }[]
 }>()
 
-const money = (v: number) =>
-  new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(v)
+const { t: i18nT } = useI18n()
+const money = (v: number) => formatMoney(v)
 
 const option = computed(() => {
   const t = chartTheme()
@@ -32,7 +34,7 @@ const option = computed(() => {
       type: 'value',
       axisLabel: {
         color: t.text,
-        formatter: (v: number) => (Math.abs(v) >= 1000 ? `${v / 1000}b` : String(v)),
+        formatter: (v: number) => (Math.abs(v) >= 1000 ? `${v / 1000}${i18nT('charts.thousandSuffix')}` : String(v)),
       },
       splitLine: { lineStyle: { color: t.split } },
     },

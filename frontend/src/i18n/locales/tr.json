@@ -20,7 +20,18 @@
     "expense": "Gider",
     "add": "+ Ekle",
     "inlineEdit": "Satır içi düzenle",
-    "loading": "Yükleniyor..."
+    "loading": "Yükleniyor...",
+    "accountTypeNakit": "Nakit",
+    "accountTypeVadesiz": "Vadesiz",
+    "accountTypeBirikim": "Birikim",
+    "frequencyDaily": "Günlük",
+    "frequencyWeekly": "Haftalık",
+    "frequencyMonthly": "Aylık",
+    "frequencyYearly": "Yıllık",
+    "assetGold": "Altın (gram)",
+    "assetUsd": "Dolar",
+    "assetEur": "Euro",
+    "assetBitcoin": "Bitcoin"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -357,5 +368,14 @@
     "payAccount": "Ödeme Yapılacak Hesap",
     "pay": "Öde",
     "paymentError": "Ödeme yapılamadı"
+  },
+  "charts": {
+    "income": "Gelir",
+    "expense": "Gider",
+    "net": "Net",
+    "budget": "Bütçe",
+    "spent": "Harcanan",
+    "noData": "Veri yok",
+    "thousandSuffix": "b"
   }
 }

@@ -16,6 +16,11 @@ const { t } = useI18n()
 const accountsStore = useAccountsStore()
 
 const accountTypes = Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[]
+const accountTypeLabels = computed<Record<AccountType, string>>(() => ({
+  nakit: t('common.accountTypeNakit'),
+  vadesiz: t('common.accountTypeVadesiz'),
+  birikim: t('common.accountTypeBirikim'),
+}))
 
 const totalBalance = computed(() =>
   accountsStore.accounts.reduce((sum, a) => sum + Number(a.balance), 0),
@@ -166,7 +171,7 @@ onMounted(accountsStore.fetch)
           <div>
             <h3 class="font-semibold text-text-primary">{{ account.name }}</h3>
             <span class="text-xs text-text-muted">
-              {{ ACCOUNT_TYPE_LABELS[account.type] }}
+              {{ accountTypeLabels[account.type] }}
             </span>
           </div>
           <div class="flex gap-2 text-sm">
@@ -213,7 +218,7 @@ onMounted(accountsStore.fetch)
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
           >
             <option v-for="at in accountTypes" :key="at" :value="at">
-              {{ ACCOUNT_TYPE_LABELS[at] }}
+              {{ accountTypeLabels[at] }}
             </option>
           </select>
         </div>

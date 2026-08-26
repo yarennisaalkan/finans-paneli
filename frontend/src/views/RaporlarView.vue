@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import IncomeExpenseBarChart from '@/components/charts/IncomeExpenseBarChart.vue'
 import PieChart from '@/components/charts/PieChart.vue'
 import TrendLineChart from '@/components/charts/TrendLineChart.vue'
+import { getLocale } from '@/i18n'
 import { useReportsStore } from '@/stores/useReportsStore'
 
 const { t } = useI18n()
@@ -14,16 +15,22 @@ const TR_MONTHS = [
   'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
   'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
 ]
+const EN_MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+]
 
-const comparisonCategories = computed(() =>
-  reportsStore.monthlyComparison.map((p) => `${TR_MONTHS[p.month - 1]} ${p.year}`),
-)
+const comparisonCategories = computed(() => {
+  const months = getLocale() === 'en' ? EN_MONTHS : TR_MONTHS
+  return reportsStore.monthlyComparison.map((p) => `${months[p.month - 1]} ${p.year}`)
+})
 const comparisonIncome = computed(() => reportsStore.monthlyComparison.map((p) => Number(p.income)))
 const comparisonExpense = computed(() => reportsStore.monthlyComparison.map((p) => Number(p.expense)))
 
-const trendCategories = computed(() =>
-  reportsStore.trend.map((p) => `${TR_MONTHS[p.month - 1]} ${p.year}`),
-)
+const trendCategories = computed(() => {
+  const months = getLocale() === 'en' ? EN_MONTHS : TR_MONTHS
+  return reportsStore.trend.map((p) => `${months[p.month - 1]} ${p.year}`)
+})
 const trendIncome = computed(() => reportsStore.trend.map((p) => Number(p.income)))
 const trendExpense = computed(() => reportsStore.trend.map((p) => Number(p.expense)))
 const trendNet = computed(() => reportsStore.trend.map((p) => Number(p.income) - Number(p.expense)))

@@ -20,7 +20,18 @@
     "expense": "Expense",
     "add": "+ Add",
     "inlineEdit": "Edit inline",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "accountTypeNakit": "Cash",
+    "accountTypeVadesiz": "Checking",
+    "accountTypeBirikim": "Savings",
+    "frequencyDaily": "Daily",
+    "frequencyWeekly": "Weekly",
+    "frequencyMonthly": "Monthly",
+    "frequencyYearly": "Yearly",
+    "assetGold": "Gold (gram)",
+    "assetUsd": "US Dollar",
+    "assetEur": "Euro",
+    "assetBitcoin": "Bitcoin"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -357,5 +368,14 @@
     "payAccount": "Account to Pay From",
     "pay": "Pay",
     "paymentError": "Payment failed"
+  },
+  "charts": {
+    "income": "Income",
+    "expense": "Expense",
+    "net": "Net",
+    "budget": "Budget",
+    "spent": "Spent",
+    "noData": "No data",
+    "thousandSuffix": "k"
   }
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getLocale } from '@/i18n'
 import CalendarWidget from '@/components/CalendarWidget.vue'
 import IncomeExpenseBarChart from '@/components/charts/IncomeExpenseBarChart.vue'
 import MonthClosingModal from '@/components/MonthClosingModal.vue'
@@ -45,10 +46,15 @@ const TR_MONTHS = [
   'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
   'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
 ]
+const EN_MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+]
 
-const monthlyCategories = computed(() =>
-  reportsStore.monthlyComparison.map((p) => `${TR_MONTHS[p.month - 1]} ${p.year}`),
-)
+const monthlyCategories = computed(() => {
+  const months = getLocale() === 'en' ? EN_MONTHS : TR_MONTHS
+  return reportsStore.monthlyComparison.map((p) => `${months[p.month - 1]} ${p.year}`)
+})
 const monthlyIncome = computed(() => reportsStore.monthlyComparison.map((p) => Number(p.income)))
 const monthlyExpense = computed(() => reportsStore.monthlyComparison.map((p) => Number(p.expense)))
 

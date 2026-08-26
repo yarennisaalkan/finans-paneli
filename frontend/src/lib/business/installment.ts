@@ -1,8 +1,13 @@
+import { getLocale } from '@/i18n'
 import type { Transaction } from '@/lib/types/transaction'
 
 const TR_MONTHS = [
   'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
   'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
+]
+const EN_MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ]
 
 export interface CalendarMonth {
@@ -24,6 +29,7 @@ export function installmentCalendar(
     buckets.set(key, (buckets.get(key) ?? 0) + Number(t.amount))
   }
 
+  const monthNames = getLocale() === 'en' ? EN_MONTHS : TR_MONTHS
   const now = new Date()
   const months: CalendarMonth[] = []
   for (let i = 0; i < monthsAhead; i++) {
@@ -31,7 +37,7 @@ export function installmentCalendar(
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
     months.push({
       month: key,
-      label: `${TR_MONTHS[d.getMonth()]} ${d.getFullYear()}`,
+      label: `${monthNames[d.getMonth()]} ${d.getFullYear()}`,
       total: buckets.get(key) ?? 0,
     })
   }

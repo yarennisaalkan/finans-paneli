@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import VChart from 'vue-echarts'
+import { useI18n } from 'vue-i18n'
 import './echarts'
 import { chartTheme } from './theme'
 import type { CategorySlice } from '@/lib/business/summary'
+import { formatMoney } from '@/lib/utils/format'
 
 const props = defineProps<{ data: CategorySlice[] }>()
 
-const money = (v: number) =>
-  new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(v)
+const { t } = useI18n()
+const money = (v: number) => formatMoney(v)
 
 const option = computed(() => {
   const t = chartTheme()
@@ -47,6 +49,6 @@ const option = computed(() => {
     v-else
     class="flex h-64 items-center justify-center text-sm text-text-secondary"
   >
-    Veri yok
+    {{ t('charts.noData') }}
   </div>
 </template>

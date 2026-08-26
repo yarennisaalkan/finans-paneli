@@ -3,7 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { ApiError } from '@/lib/api/client'
-import { FREQUENCY_LABELS, type Frequency } from '@/lib/types/recurring'
+import { type Frequency } from '@/lib/types/recurring'
 import type { TransactionType } from '@/lib/types/transaction'
 import { todayISO } from '@/lib/utils/format'
 import { useAccountsStore } from '@/stores/useAccountsStore'
@@ -18,7 +18,13 @@ const accountsStore = useAccountsStore()
 const categoriesStore = useCategoriesStore()
 const recurringStore = useRecurringStore()
 
-const frequencies = Object.keys(FREQUENCY_LABELS) as Frequency[]
+const frequencies: Frequency[] = ['daily', 'weekly', 'monthly', 'yearly']
+const frequencyLabels = computed<Record<Frequency, string>>(() => ({
+  daily: t('common.frequencyDaily'),
+  weekly: t('common.frequencyWeekly'),
+  monthly: t('common.frequencyMonthly'),
+  yearly: t('common.frequencyYearly'),
+}))
 const categories = computed(() =>
   props.fixedType === 'expense'
     ? categoriesStore.expenseCategories
@@ -92,7 +98,7 @@ async function save(): Promise<void> {
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
           >
             <option v-for="f in frequencies" :key="f" :value="f">
-              {{ FREQUENCY_LABELS[f] }}
+              {{ frequencyLabels[f] }}
             </option>
           </select>
         </div>

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import VChart from 'vue-echarts'
+import { useI18n } from 'vue-i18n'
 import './echarts'
 import { chartTheme } from './theme'
+import { formatMoney } from '@/lib/utils/format'
 
 const props = defineProps<{
   categories: string[]
@@ -10,8 +12,8 @@ const props = defineProps<{
   expense: number[]
 }>()
 
-const money = (v: number) =>
-  new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(v)
+const { t: i18nT } = useI18n()
+const money = (v: number) => formatMoney(v)
 
 const option = computed(() => {
   const t = chartTheme()
@@ -19,7 +21,7 @@ const option = computed(() => {
     grid: { top: 32, right: 12, bottom: 24, left: 56 },
     tooltip: { trigger: 'axis', valueFormatter: (v: number) => money(v) },
     legend: {
-      data: ['Gelir', 'Gider'],
+      data: [i18nT('charts.income'), i18nT('charts.expense')],
       top: 0,
       textStyle: { color: t.text },
     },
@@ -33,20 +35,20 @@ const option = computed(() => {
       type: 'value',
       axisLabel: {
         color: t.text,
-        formatter: (v: number) => (v >= 1000 ? `${v / 1000}b` : String(v)),
+        formatter: (v: number) => (v >= 1000 ? `${v / 1000}${i18nT('charts.thousandSuffix')}` : String(v)),
       },
       splitLine: { lineStyle: { color: t.split } },
     },
     series: [
       {
-        name: 'Gelir',
+        name: i18nT('charts.income'),
         type: 'bar',
         data: props.income,
         itemStyle: { color: t.income, borderRadius: [4, 4, 0, 0] },
         barMaxWidth: 28,
       },
       {
-        name: 'Gider',
+        name: i18nT('charts.expense'),
         type: 'bar',
         data: props.expense,
         itemStyle: { color: t.expense, borderRadius: [4, 4, 0, 0] },

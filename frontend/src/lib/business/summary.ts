@@ -1,3 +1,4 @@
+import { getLocale } from '@/i18n'
 import type { Transaction, TransactionType } from '@/lib/types/transaction'
 
 // Gerçek gelir/gider — transfer bacakları ve kart ödemeleri hariç (ikisi de
@@ -18,6 +19,10 @@ const TR_MONTHS = [
   'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
   'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
 ]
+const EN_MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+]
 
 /** Son `count` ay için verilen türün aylık toplamı (bugünden geriye). */
 export function monthlyTotals(
@@ -34,12 +39,13 @@ export function monthlyTotals(
     buckets.set(key, (buckets.get(key) ?? 0) + Number(t.amount))
   }
 
+  const months = getLocale() === 'en' ? EN_MONTHS : TR_MONTHS
   for (let i = count - 1; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
     points.push({
       month: key,
-      label: TR_MONTHS[d.getMonth()],
+      label: months[d.getMonth()],
       total: buckets.get(key) ?? 0,
     })
   }

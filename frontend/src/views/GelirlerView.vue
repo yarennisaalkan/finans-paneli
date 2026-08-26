@@ -15,7 +15,7 @@ import {
   sumByType,
 } from '@/lib/business/summary'
 import type { Transaction } from '@/lib/types/transaction'
-import { FREQUENCY_LABELS } from '@/lib/types/recurring'
+import { type Frequency } from '@/lib/types/recurring'
 import { formatDate, formatMoney, formatMonth } from '@/lib/utils/format'
 import { useAccountsStore } from '@/stores/useAccountsStore'
 import { useCategoriesStore } from '@/stores/useCategoriesStore'
@@ -25,6 +25,12 @@ const { t } = useI18n()
 const accountsStore = useAccountsStore()
 const categoriesStore = useCategoriesStore()
 const recurringStore = useRecurringStore()
+const frequencyLabels = computed<Record<Frequency, string>>(() => ({
+  daily: t('common.frequencyDaily'),
+  weekly: t('common.frequencyWeekly'),
+  monthly: t('common.frequencyMonthly'),
+  yearly: t('common.frequencyYearly'),
+}))
 
 const incomes = ref<Transaction[]>([])
 const loading = ref(false)
@@ -208,7 +214,7 @@ onMounted(async () => {
           <div>
             <span class="text-text-primary">{{ r.note || t('incomes.recurringIncomeDefault') }}</span>
             <span class="ml-2 text-xs text-text-muted">
-              {{ FREQUENCY_LABELS[r.frequency] }} · {{ t('incomes.next') }} {{ formatDate(r.next_due_date) }}
+              {{ frequencyLabels[r.frequency] }} · {{ t('incomes.next') }} {{ formatDate(r.next_due_date) }}
             </span>
           </div>
           <div class="flex items-center gap-3">

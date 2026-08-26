@@ -46,6 +46,12 @@ const QUANTITY_MIN: Record<AssetType, string> = {
 }
 
 const allAssetTypes = Object.keys(ASSET_LABELS) as AssetType[]
+const assetTypeLabels = computed<Record<AssetType, string>>(() => ({
+  gold: t('common.assetGold'),
+  usd: t('common.assetUsd'),
+  eur: t('common.assetEur'),
+  bitcoin: t('common.assetBitcoin'),
+}))
 const availableAssetTypes = computed(() => {
   const used = new Set(investmentsStore.investments.map((i) => i.asset_type))
   return allAssetTypes.filter((a) => !used.has(a))
@@ -317,7 +323,7 @@ onMounted(async () => {
             v-model="newAssetType"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
           >
-            <option v-for="a in availableAssetTypes" :key="a" :value="a">{{ ASSET_LABELS[a] }}</option>
+            <option v-for="a in availableAssetTypes" :key="a" :value="a">{{ assetTypeLabels[a] }}</option>
           </select>
         </div>
         <div class="flex justify-end gap-2 pt-2">

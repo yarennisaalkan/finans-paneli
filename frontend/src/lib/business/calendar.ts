@@ -1,6 +1,13 @@
+import type { CalendarEvent } from '@/lib/types/calendarEvent'
 import type { Transaction } from '@/lib/types/transaction'
 
 export const TR_WEEKDAYS_SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
+
+const DEFAULT_EVENT_COLOR: Record<CalendarEvent['type'], string> = {
+  subscription: '#F43F5E',
+  recurring: '#0EA5E9',
+  goal_estimate: '#7C3AED',
+}
 
 export interface CalendarDay {
   date: string // YYYY-MM-DD
@@ -8,6 +15,7 @@ export interface CalendarDay {
   inCurrentMonth: boolean
   isToday: boolean
   transactions: Transaction[]
+  events: CalendarEvent[]
   totalIncome: number
   totalExpense: number
 }
@@ -37,11 +45,12 @@ export function gridDateRange(year: number, month: number): { start: string; end
   return { start: toDateStr(start), end: toDateStr(end) }
 }
 
-/** Ay ızgarasını hafta hafta (7 sütun) üretir, her günün o güne ait işlemlerini gruplar. */
+/** Ay ızgarasını hafta hafta (7 sütun) üretir, her günün işlemlerini + gelecek olaylarını gruplar. */
 export function monthGrid(
   year: number,
   month: number,
   transactions: Transaction[],
+  events: CalendarEvent[] = [],
   today = new Date(),
 ): CalendarDay[][] {
   const relevant = transactions.filter(calendarRelevant)
@@ -50,6 +59,12 @@ export function monthGrid(
     const list = byDay.get(t.date) ?? []
     list.push(t)
     byDay.set(t.date, list)
+  }
+  const eventsByDay = new Map<string, CalendarEvent[]>()
+  for (const e of events) {
+    const list = eventsByDay.get(e.date) ?? []
+    list.push(e)
+    eventsByDay.set(e.date, list)
   }
 
   const { start } = gridDateRange(year, month)
@@ -74,6 +89,7 @@ export function monthGrid(
         inCurrentMonth: cursor.getMonth() === month - 1,
         isToday: dateStr === todayStr,
         transactions: dayTxs,
+        events: eventsByDay.get(dateStr) ?? [],
         totalIncome: dayTxs.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0),
         totalExpense: dayTxs.filter((t) => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0),
       })
@@ -84,13 +100,19 @@ export function monthGrid(
   return weeks
 }
 
-/** Bir günün işlemlerindeki benzersiz kategori renklerini döndürür (nokta göstergeleri için). */
+/** Bir günün işlemleri + gelecek olaylarındaki benzersiz renkleri döndürür (nokta göstergeleri için). */
 export function dayCategoryDots(day: CalendarDay): { color: string; name: string }[] {
   const seen = new Map<string, { color: string; name: string }>()
   for (const t of day.transactions) {
     if (!t.category) continue
-    if (!seen.has(t.category.id.toString())) {
-      seen.set(t.category.id.toString(), { color: t.category.color, name: t.category.name })
+    if (!seen.has(`c${t.category.id}`)) {
+      seen.set(`c${t.category.id}`, { color: t.category.color, name: t.category.name })
+    }
+  }
+  for (const e of day.events) {
+    const key = `e${e.type}`
+    if (!seen.has(key)) {
+      seen.set(key, { color: e.category_color ?? DEFAULT_EVENT_COLOR[e.type], name: e.label })
     }
   }
   return [...seen.values()]

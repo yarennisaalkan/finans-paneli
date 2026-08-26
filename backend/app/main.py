@@ -14,6 +14,7 @@ from app.routers import (
     accounts,
     auth,
     budgets,
+    calendar,
     cards,
     categories,
     csv_import,
@@ -76,3 +77,4 @@ app.include_router(reports.router)
 app.include_router(notifications.router)
 app.include_router(csv_import.router)
 app.include_router(data.router)
+app.include_router(calendar.router)

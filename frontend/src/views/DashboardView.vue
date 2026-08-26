@@ -120,69 +120,68 @@ onMounted(async () => {
       </div>
 
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <!-- Finansal Sağlık Skoru -->
-        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-1">
-          <h2 class="mb-3 text-sm font-medium text-text-secondary">Finansal Sağlık Skoru</h2>
-          <p class="text-4xl font-bold" :class="healthColor">{{ dashboardStore.summary.health_score }}<span class="text-lg text-text-muted">/100</span></p>
-          <div class="mt-4 space-y-2">
-            <div v-for="m in dashboardStore.summary.health_breakdown" :key="m.key">
-              <div class="flex justify-between text-xs text-text-secondary">
-                <span>{{ m.label }}</span>
-                <span>{{ Number(m.score).toFixed(0) }}/{{ Number(m.max_score).toFixed(0) }}</span>
+        <!-- Sol dar sütun: Sağlık Skoru + Gider Dağılımı -->
+        <div class="space-y-6 lg:col-span-1">
+          <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
+            <h2 class="mb-3 text-sm font-medium text-text-secondary">Finansal Sağlık Skoru</h2>
+            <p class="text-4xl font-bold" :class="healthColor">{{ dashboardStore.summary.health_score }}<span class="text-lg text-text-muted">/100</span></p>
+            <div class="mt-4 space-y-2">
+              <div v-for="m in dashboardStore.summary.health_breakdown" :key="m.key">
+                <div class="flex justify-between text-xs text-text-secondary">
+                  <span>{{ m.label }}</span>
+                  <span>{{ Number(m.score).toFixed(0) }}/{{ Number(m.max_score).toFixed(0) }}</span>
+                </div>
+                <div class="mt-0.5 h-1.5 rounded-full bg-bg-primary">
+                  <div
+                    class="h-1.5 rounded-full bg-accent"
+                    :style="{ width: `${Math.min(100, (Number(m.score) / Number(m.max_score)) * 100)}%` }"
+                  />
+                </div>
+                <p class="mt-0.5 text-[11px] text-text-muted">{{ m.detail }}</p>
               </div>
-              <div class="mt-0.5 h-1.5 rounded-full bg-bg-primary">
-                <div
-                  class="h-1.5 rounded-full bg-accent"
-                  :style="{ width: `${Math.min(100, (Number(m.score) / Number(m.max_score)) * 100)}%` }"
-                />
-              </div>
-              <p class="mt-0.5 text-[11px] text-text-muted">{{ m.detail }}</p>
             </div>
           </div>
-        </div>
 
-        <!-- Gelir-Gider grafiği -->
-        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-2">
-          <h2 class="mb-3 text-sm font-medium text-text-secondary">Gelir-Gider (son 6 ay)</h2>
-          <IncomeExpenseBarChart
-            :categories="monthlyCategories"
-            :income="monthlyIncome"
-            :expense="monthlyExpense"
-          />
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <!-- Kategori dağılımı -->
-        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-1">
-          <h2 class="mb-3 text-sm font-medium text-text-secondary">Bu Ay Gider Dağılımı</h2>
-          <PieChart :data="categoryPie" />
-        </div>
-
-        <!-- Mini takvim -->
-        <CalendarWidget class="lg:col-span-1" />
-
-        <!-- Yaklaşan ödemeler -->
-        <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)] lg:col-span-1">
-          <h2 class="mb-3 text-sm font-medium text-text-secondary">Yaklaşan Ödemeler (30 gün)</h2>
-          <div v-if="dashboardStore.summary.upcoming_payments.length === 0" class="py-6 text-center text-sm text-text-secondary">
-            Yaklaşan ödeme yok.
+          <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
+            <h2 class="mb-3 text-sm font-medium text-text-secondary">Bu Ay Gider Dağılımı</h2>
+            <PieChart :data="categoryPie" />
           </div>
-          <ul v-else class="divide-y divide-border">
-            <li
-              v-for="(p, i) in dashboardStore.summary.upcoming_payments"
-              :key="i"
-              class="flex items-center justify-between py-2.5"
-            >
-              <div>
-                <p class="text-sm text-text-primary">{{ p.label }}</p>
-                <p class="text-xs text-text-muted">
-                  {{ sourceLabels[p.source] }} · {{ formatDate(p.date) }} · {{ p.days_until }} gün sonra
-                </p>
-              </div>
-              <span class="font-medium text-expense">{{ formatMoney(p.amount) }}</span>
-            </li>
-          </ul>
+        </div>
+
+        <!-- Sağ geniş sütun: Gelir-Gider grafiği + Takvim + Yaklaşan Ödemeler -->
+        <div class="space-y-6 lg:col-span-2">
+          <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
+            <h2 class="mb-3 text-sm font-medium text-text-secondary">Gelir-Gider (son 6 ay)</h2>
+            <IncomeExpenseBarChart
+              :categories="monthlyCategories"
+              :income="monthlyIncome"
+              :expense="monthlyExpense"
+            />
+          </div>
+
+          <CalendarWidget />
+
+          <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
+            <h2 class="mb-3 text-sm font-medium text-text-secondary">Yaklaşan Ödemeler (30 gün)</h2>
+            <div v-if="dashboardStore.summary.upcoming_payments.length === 0" class="py-6 text-center text-sm text-text-secondary">
+              Yaklaşan ödeme yok.
+            </div>
+            <ul v-else class="divide-y divide-border">
+              <li
+                v-for="(p, i) in dashboardStore.summary.upcoming_payments"
+                :key="i"
+                class="flex items-center justify-between py-2.5"
+              >
+                <div>
+                  <p class="text-sm text-text-primary">{{ p.label }}</p>
+                  <p class="text-xs text-text-muted">
+                    {{ sourceLabels[p.source] }} · {{ formatDate(p.date) }} · {{ p.days_until }} gün sonra
+                  </p>
+                </div>
+                <span class="font-medium text-expense">{{ formatMoney(p.amount) }}</span>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>

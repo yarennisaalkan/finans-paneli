@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { dayCategoryDots, gridDateRange, monthGrid, TR_WEEKDAYS_SHORT, type CalendarDay } from '@/lib/business/calendar'
+import * as calendarApi from '@/lib/api/calendar'
 import * as transactionsApi from '@/lib/api/transactions'
+import type { CalendarEvent } from '@/lib/types/calendarEvent'
 import type { Transaction } from '@/lib/types/transaction'
 import { formatMoney, formatMonth } from '@/lib/utils/format'
 import { useCategoriesStore } from '@/stores/useCategoriesStore'
@@ -13,10 +15,17 @@ const year = ref(today.getFullYear())
 const month = ref(today.getMonth() + 1) // 1-12
 
 const transactions = ref<Transaction[]>([])
+const events = ref<CalendarEvent[]>([])
 const loading = ref(false)
 const selectedDate = ref<string | null>(null)
 
-const weeks = computed(() => monthGrid(year.value, month.value, transactions.value, today))
+const eventTypeLabels: Record<CalendarEvent['type'], string> = {
+  subscription: 'Abonelik',
+  recurring: 'Tekrarlayan İşlem',
+  goal_estimate: 'Hedef Tahmini',
+}
+
+const weeks = computed(() => monthGrid(year.value, month.value, transactions.value, events.value, today))
 const selectedDay = computed<CalendarDay | null>(() => {
   if (!selectedDate.value) return null
   for (const w of weeks.value) {
@@ -38,7 +47,12 @@ async function load(): Promise<void> {
   loading.value = true
   try {
     const { start, end } = gridDateRange(year.value, month.value)
-    transactions.value = await transactionsApi.listTransactions({ date_from: start, date_to: end })
+    const [txs, evs] = await Promise.all([
+      transactionsApi.listTransactions({ date_from: start, date_to: end }),
+      calendarApi.getEventsInRange(start, end),
+    ])
+    transactions.value = txs
+    events.value = evs
   } finally {
     loading.value = false
   }
@@ -155,11 +169,16 @@ onMounted(async () => {
     <!-- Seçili gün detayı -->
     <div v-if="selectedDay" class="mt-4 rounded-lg border border-border bg-bg-card p-4 shadow-[var(--shadow)]">
       <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ selectedDay.date }}</h2>
-      <div v-if="selectedDay.transactions.length === 0" class="text-sm text-text-muted">Bu gün işlem yok.</div>
+      <div
+        v-if="selectedDay.transactions.length === 0 && selectedDay.events.length === 0"
+        class="text-sm text-text-muted"
+      >
+        Bu gün için kayıt yok.
+      </div>
       <ul v-else class="space-y-2">
         <li
           v-for="t in selectedDay.transactions"
-          :key="t.id"
+          :key="`t${t.id}`"
           class="flex items-center justify-between text-sm"
         >
           <div class="flex items-center gap-2">
@@ -173,6 +192,21 @@ onMounted(async () => {
           <span :class="t.type === 'income' ? 'text-income' : 'text-expense'">
             {{ t.type === 'income' ? '+' : '-' }}{{ formatMoney(t.amount) }}
           </span>
+        </li>
+        <li
+          v-for="(e, i) in selectedDay.events"
+          :key="`e${i}`"
+          class="flex items-center justify-between text-sm"
+        >
+          <div class="flex items-center gap-2">
+            <span
+              class="h-2.5 w-2.5 shrink-0 rounded-full"
+              :style="{ backgroundColor: e.category_color ?? '#94A3B8' }"
+            />
+            <span class="text-text-primary">{{ eventTypeLabels[e.type] }}</span>
+            <span class="text-text-muted">{{ e.label }}</span>
+          </div>
+          <span v-if="e.amount" class="text-text-secondary">{{ formatMoney(e.amount) }}</span>
         </li>
       </ul>
     </div>

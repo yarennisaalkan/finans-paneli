@@ -11,6 +11,7 @@ from app.models.account import Account
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.models.user import User
+from app.schemas.category import CategoryResponse
 from app.schemas.transaction import (
     TransactionCreate,
     TransactionResponse,
@@ -18,6 +19,7 @@ from app.schemas.transaction import (
     TransferCreate,
 )
 from app.services.categorization import auto_category_id
+from app.services.category_colors import get_color_overrides
 
 router = APIRouter(prefix="/api/transactions", tags=["transactions"])
 
@@ -37,6 +39,37 @@ def _assert_category_valid(db: Session, user: User, category_id: int) -> None:
         raise HTTPException(status_code=404, detail="Kategori bulunamadı")
 
 
+def _to_response(tx: Transaction, overrides: dict[int, str]) -> TransactionResponse:
+    category = None
+    if tx.category is not None:
+        category = CategoryResponse(
+            id=tx.category.id,
+            slug=tx.category.slug,
+            name=tx.category.name,
+            kind=tx.category.kind,
+            color=overrides.get(tx.category.id, tx.category.color),
+            default_color=tx.category.color,
+            is_custom=tx.category.is_custom,
+        )
+    return TransactionResponse(
+        id=tx.id,
+        account_id=tx.account_id,
+        card_id=tx.card_id,
+        category_id=tx.category_id,
+        category=category,
+        type=tx.type,
+        amount=tx.amount,
+        date=tx.date,
+        note=tx.note,
+        merchant=tx.merchant,
+        transfer_group_id=tx.transfer_group_id,
+        installment_parent_id=tx.installment_parent_id,
+        installment_no=tx.installment_no,
+        installment_count=tx.installment_count,
+        card_payment_id=tx.card_payment_id,
+    )
+
+
 @router.get("", response_model=list[TransactionResponse])
 def list_transactions(
     db: Session = Depends(get_db),
@@ -48,7 +81,7 @@ def list_transactions(
     date_from: date | None = None,
     date_to: date | None = None,
     exclude_transfers: bool = False,
-) -> list[Transaction]:
+) -> list[TransactionResponse]:
     query = select(Transaction).where(Transaction.user_id == user.id)
 
     if account_id is not None:
@@ -70,7 +103,9 @@ def list_transactions(
         query = query.where(Transaction.transfer_group_id.is_(None))
 
     query = query.order_by(Transaction.date.desc(), Transaction.id.desc())
-    return list(db.execute(query).scalars().all())
+    transactions = db.execute(query).scalars().all()
+    overrides = get_color_overrides(db, user.id)
+    return [_to_response(t, overrides) for t in transactions]
 
 
 @router.post("", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
@@ -78,7 +113,7 @@ def create_transaction(
     data: TransactionCreate,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-) -> Transaction:
+) -> TransactionResponse:
     _assert_account_owned(db, user, data.account_id)
 
     category_id = data.category_id
@@ -100,7 +135,7 @@ def create_transaction(
     db.add(transaction)
     db.commit()
     db.refresh(transaction)
-    return transaction
+    return _to_response(transaction, get_color_overrides(db, user.id))
 
 
 @router.post(
@@ -112,7 +147,7 @@ def create_transfer(
     data: TransferCreate,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-) -> list[Transaction]:
+) -> list[TransactionResponse]:
     if data.from_account_id == data.to_account_id:
         raise HTTPException(status_code=400, detail="Kaynak ve hedef hesap aynı olamaz")
     _assert_account_owned(db, user, data.from_account_id)
@@ -142,7 +177,8 @@ def create_transfer(
     db.commit()
     db.refresh(outgoing)
     db.refresh(incoming)
-    return [outgoing, incoming]
+    overrides = get_color_overrides(db, user.id)
+    return [_to_response(outgoing, overrides), _to_response(incoming, overrides)]
 
 
 @router.put("/{transaction_id}", response_model=TransactionResponse)
@@ -151,7 +187,7 @@ def update_transaction(
     data: TransactionUpdate,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-) -> Transaction:
+) -> TransactionResponse:
     transaction = db.get(Transaction, transaction_id)
     if transaction is None or transaction.user_id != user.id:
         raise HTTPException(status_code=404, detail="İşlem bulunamadı")
@@ -166,7 +202,7 @@ def update_transaction(
         setattr(transaction, key, value)
     db.commit()
     db.refresh(transaction)
-    return transaction
+    return _to_response(transaction, get_color_overrides(db, user.id))
 
 
 @router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)

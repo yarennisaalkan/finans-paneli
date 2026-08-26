@@ -6,6 +6,7 @@ export interface Category {
   name: string
   kind: CategoryKind
   color: string
+  default_color: string
   is_custom: boolean
 }
 

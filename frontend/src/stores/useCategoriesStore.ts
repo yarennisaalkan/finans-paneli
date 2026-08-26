@@ -38,6 +38,18 @@ export const useCategoriesStore = defineStore('categories', () => {
     await fetch()
   }
 
+  async function setColor(id: number, color: string): Promise<void> {
+    const updated = await categoriesApi.setCategoryColor(id, color)
+    const idx = categories.value.findIndex((c) => c.id === id)
+    if (idx !== -1) categories.value[idx] = updated
+  }
+
+  async function resetColor(id: number): Promise<void> {
+    const updated = await categoriesApi.resetCategoryColor(id)
+    const idx = categories.value.findIndex((c) => c.id === id)
+    if (idx !== -1) categories.value[idx] = updated
+  }
+
   return {
     categories,
     loading,
@@ -47,5 +59,7 @@ export const useCategoriesStore = defineStore('categories', () => {
     fetch,
     create,
     remove,
+    setColor,
+    resetColor,
   }
 })

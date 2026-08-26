@@ -21,6 +21,7 @@ from app.models.category import Category
 from app.models.goal import Goal
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.subscription import Subscription
+from app.services.category_colors import get_color_overrides
 from app.services.goal import goal_status
 
 
@@ -38,6 +39,7 @@ def get_events_in_range(db: Session, user_id: int, start: date, end: date) -> li
     events: list[CalendarEvent] = []
 
     categories = {c.id: c for c in db.execute(select(Category)).scalars().all()}
+    overrides = get_color_overrides(db, user_id)
 
     subs = db.execute(
         select(Subscription).where(
@@ -55,7 +57,7 @@ def get_events_in_range(db: Session, user_id: int, start: date, end: date) -> li
                 type="subscription",
                 label=f"{s.name} yenilenecek",
                 amount=s.amount,
-                category_color=cat.color if cat else None,
+                category_color=overrides.get(cat.id, cat.color) if cat else None,
             )
         )
 
@@ -75,7 +77,7 @@ def get_events_in_range(db: Session, user_id: int, start: date, end: date) -> li
                 type="recurring",
                 label=r.note or "Tekrarlayan işlem",
                 amount=r.amount,
-                category_color=cat.color if cat else None,
+                category_color=overrides.get(cat.id, cat.color) if cat else None,
             )
         )
 

@@ -7,6 +7,7 @@ from app.auth.dependencies import get_current_user
 from app.db import get_db
 from app.models.user import User
 from app.schemas.reports import CategoryTotalResponse, MonthlyPointResponse
+from app.services.category_colors import get_color_overrides
 from app.services.reports import category_breakdown, monthly_series
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
@@ -36,7 +37,13 @@ def category_breakdown_endpoint(
     today = datetime.date.today()
     y = year or today.year
     m = month or today.month
+    overrides = get_color_overrides(db, user.id)
     return [
-        CategoryTotalResponse(category_id=c.category_id, name=c.name, color=c.color, total=c.total)
+        CategoryTotalResponse(
+            category_id=c.category_id,
+            name=c.name,
+            color=overrides.get(c.category_id, c.color) if c.category_id else c.color,
+            total=c.total,
+        )
         for c in category_breakdown(db, user.id, y, m, kind)
     ]

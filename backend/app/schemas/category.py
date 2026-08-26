@@ -20,6 +20,11 @@ class CategoryResponse(BaseModel):
     name: str
     kind: str
     color: str
+    default_color: str
     is_custom: bool
 
     model_config = {"from_attributes": True}
+
+
+class CategoryColorUpdate(BaseModel):
+    color: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")

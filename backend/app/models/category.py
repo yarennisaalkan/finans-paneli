@@ -17,3 +17,13 @@ class Category(Base):
     kind: Mapped[str] = mapped_column(String(10))  # income | expense
     color: Mapped[str] = mapped_column(String(7))  # #RRGGBB
     is_custom: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    @property
+    def default_color(self) -> str:
+        """`color` kolonunun kendisi — CategoryResponse'un her yerde (nested
+
+        embed'ler dahil) sorunsuz serialize olması için. Kullanıcının
+        UserCategoryColor override'ı burada YOK; onu ihtiyaç duyan endpoint'ler
+        (routers/categories.py, transactions.py) ayrıca uygular.
+        """
+        return self.color

@@ -15,3 +15,14 @@ export function createCategory(input: CategoryCreateInput): Promise<Category> {
 export function deleteCategory(id: number): Promise<void> {
   return apiFetch<void>(`/api/categories/${id}`, { method: 'DELETE' })
 }
+
+export function setCategoryColor(id: number, color: string): Promise<Category> {
+  return apiFetch<Category>(`/api/categories/${id}/color`, {
+    method: 'PUT',
+    body: JSON.stringify({ color }),
+  })
+}
+
+export function resetCategoryColor(id: number): Promise<Category> {
+  return apiFetch<Category>(`/api/categories/${id}/color`, { method: 'DELETE' })
+}

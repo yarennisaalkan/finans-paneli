@@ -29,6 +29,7 @@ from app.models import (  # noqa: E402, F401
     subscription,
     transaction,
     user,
+    user_category_color,
 )
 
 # this is the Alembic Config object, which provides

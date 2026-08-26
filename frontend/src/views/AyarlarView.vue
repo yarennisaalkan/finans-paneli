@@ -5,10 +5,36 @@ import { ApiError } from '@/lib/api/client'
 import * as dataApi from '@/lib/api/data'
 import { toggleTheme } from '@/lib/utils/theme'
 import { useAccountsStore } from '@/stores/useAccountsStore'
+import { useCategoriesStore } from '@/stores/useCategoriesStore'
 import { useToastStore } from '@/stores/useToastStore'
 
 const accountsStore = useAccountsStore()
+const categoriesStore = useCategoriesStore()
 const toastStore = useToastStore()
+
+const colorSaving = ref<number | null>(null)
+async function onColorChange(categoryId: number, e: Event): Promise<void> {
+  const color = (e.target as HTMLInputElement).value
+  colorSaving.value = categoryId
+  try {
+    await categoriesStore.setColor(categoryId, color)
+  } catch {
+    toastStore.error('Renk kaydedilemedi.')
+  } finally {
+    colorSaving.value = null
+  }
+}
+
+async function onResetColor(categoryId: number): Promise<void> {
+  colorSaving.value = categoryId
+  try {
+    await categoriesStore.resetColor(categoryId)
+  } catch {
+    toastStore.error('Sıfırlanamadı.')
+  } finally {
+    colorSaving.value = null
+  }
+}
 
 const isDark = ref(document.documentElement.getAttribute('data-theme') === 'dark')
 function onToggleTheme(): void {
@@ -70,7 +96,9 @@ async function confirmDelete(): Promise<void> {
   }
 }
 
-onMounted(accountsStore.fetch)
+onMounted(async () => {
+  await Promise.all([accountsStore.fetch(), categoriesStore.fetch()])
+})
 </script>
 
 <template>
@@ -134,6 +162,41 @@ onMounted(accountsStore.fetch)
             </button>
           </div>
         </div>
+      </div>
+
+      <!-- Kategori Renkleri -->
+      <div class="rounded-lg border border-border bg-bg-card p-5 shadow-[var(--shadow)]">
+        <h2 class="mb-1 text-sm font-medium text-text-secondary">Kategori Renkleri</h2>
+        <p class="mb-4 text-xs text-text-muted">
+          Her kategorinin rengini kişiselleştir — uygulamanın her yerinde (dashboard, takvim,
+          raporlar, işlem listeleri) tutarlı şekilde kullanılır.
+        </p>
+        <ul class="space-y-2">
+          <li
+            v-for="c in categoriesStore.categories"
+            :key="c.id"
+            class="flex items-center justify-between gap-2 rounded-md px-1 py-1.5 hover:bg-bg-hover"
+          >
+            <div class="flex min-w-0 items-center gap-2">
+              <input
+                type="color"
+                :value="c.color"
+                class="h-6 w-6 shrink-0 cursor-pointer rounded border border-border bg-transparent p-0"
+                :disabled="colorSaving === c.id"
+                @change="onColorChange(c.id, $event)"
+              />
+              <span class="truncate text-sm text-text-primary">{{ c.name }}</span>
+            </div>
+            <button
+              v-if="c.color.toLowerCase() !== c.default_color.toLowerCase()"
+              class="shrink-0 text-xs text-accent hover:text-accent-hover"
+              :disabled="colorSaving === c.id"
+              @click="onResetColor(c.id)"
+            >
+              Varsayılana Sıfırla
+            </button>
+          </li>
+        </ul>
       </div>
     </div>
 

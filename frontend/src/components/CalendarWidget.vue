@@ -236,15 +236,19 @@ onMounted(loadMonth)
       <span v-for="wd in weekdays" :key="wd">{{ wd.slice(0, 2) }}</span>
     </div>
 
-    <!-- Gün ızgarası -->
+    <!-- Gün ızgarası: hücreler aspect-square DEĞİL — mevcut yüksekliği tam doldursun -->
     <Transition :name="slideDirection === 'left' ? 'slide-left' : 'slide-right'" mode="out-in">
-      <div :key="`${viewYear}-${viewMonth}`" class="mt-1 flex-1 space-y-1">
+      <div
+        :key="`${viewYear}-${viewMonth}`"
+        class="mt-1 grid flex-1 gap-1"
+        :style="{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))` }"
+      >
         <div v-for="week in weeks" :key="week[0].date" class="grid grid-cols-7 gap-1">
           <button
             v-for="day in week"
             :key="day.date"
             type="button"
-            class="group relative flex aspect-square flex-col items-center justify-start gap-0.5 rounded-lg pt-1 text-[11px] transition-all duration-150 hover:z-10 hover:scale-110 hover:shadow-[var(--shadow)]"
+            class="group relative flex h-full w-full flex-col items-center justify-start gap-0.5 rounded-lg pt-1 text-[11px] transition-all duration-150 hover:z-10 hover:scale-110 hover:shadow-[var(--shadow)]"
             :class="[
               !day.inCurrentMonth && 'opacity-35',
               selectedDate === day.date && 'ring-2 ring-accent',

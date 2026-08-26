@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { ApiError } from '@/lib/api/client'
 import { BILLING_CYCLE_LABELS, type BillingCycle, type Subscription } from '@/lib/types/subscription'
@@ -9,12 +10,17 @@ import { useCardsStore } from '@/stores/useCardsStore'
 import { useCategoriesStore } from '@/stores/useCategoriesStore'
 import { useSubscriptionsStore } from '@/stores/useSubscriptionsStore'
 
+const { t } = useI18n()
 const subscriptionsStore = useSubscriptionsStore()
 const accountsStore = useAccountsStore()
 const cardsStore = useCardsStore()
 const categoriesStore = useCategoriesStore()
 
 const billingCycles = Object.keys(BILLING_CYCLE_LABELS) as BillingCycle[]
+const billingCycleLabels = computed<Record<BillingCycle, string>>(() => ({
+  monthly: t('subscriptions.billingMonthly'),
+  yearly: t('subscriptions.billingYearly'),
+}))
 
 const activeSubscriptions = computed(() => subscriptionsStore.subscriptions.filter((s) => s.is_active))
 const inactiveSubscriptions = computed(() => subscriptionsStore.subscriptions.filter((s) => !s.is_active))
@@ -31,8 +37,8 @@ function sourceName(s: Subscription): string {
 
 function trialLabel(s: Subscription): string | null {
   if (s.trial_days_remaining == null) return null
-  if (s.trial_days_remaining === 0) return 'Deneme bugün bitiyor'
-  return `${s.trial_days_remaining} gün sonra ücretli olacak`
+  if (s.trial_days_remaining === 0) return t('subscriptions.trialEndsToday')
+  return t('subscriptions.trialDaysLeft', { days: s.trial_days_remaining })
 }
 
 // ── Form ──
@@ -107,7 +113,7 @@ async function save(): Promise<void> {
     }
     modalOpen.value = false
   } catch (e) {
-    formError.value = e instanceof ApiError ? e.message : 'Kaydedilemedi'
+    formError.value = e instanceof ApiError ? e.message : t('common.notSaved')
   }
 }
 
@@ -116,7 +122,7 @@ async function toggleActive(s: Subscription): Promise<void> {
 }
 
 async function remove(s: Subscription): Promise<void> {
-  if (!confirm(`"${s.name}" aboneliği silinecek. Emin misin?`)) return
+  if (!confirm(t('subscriptions.confirmDelete', { name: s.name }))) return
   await subscriptionsStore.remove(s.id)
 }
 
@@ -134,9 +140,9 @@ onMounted(async () => {
   <div class="p-6">
     <div class="mb-6 flex items-center justify-between">
       <div>
-        <h1 class="text-xl font-semibold text-text-primary">Abonelikler</h1>
+        <h1 class="text-xl font-semibold text-text-primary">{{ t('subscriptions.title') }}</h1>
         <p class="mt-1 text-sm text-text-secondary">
-          Yıllık toplam maliyet:
+          {{ t('subscriptions.annualTotal') }}:
           <span class="font-medium text-expense">{{ formatMoney(subscriptionsStore.totalAnnualCost) }}</span>
         </p>
       </div>
@@ -144,7 +150,7 @@ onMounted(async () => {
         class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
         @click="openCreate"
       >
-        + Yeni Abonelik
+        {{ t('subscriptions.newSubscription') }}
       </button>
     </div>
 
@@ -152,7 +158,7 @@ onMounted(async () => {
       v-if="subscriptionsStore.subscriptions.length === 0 && !subscriptionsStore.loading"
       class="rounded-lg border border-dashed border-border-strong p-10 text-center text-text-secondary"
     >
-      Henüz abonelik yok. Netflix, Spotify gibi düzenli ödemelerini ekleyerek başla.
+      {{ t('subscriptions.empty') }}
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -167,16 +173,16 @@ onMounted(async () => {
             <span class="text-xs text-text-muted">{{ sourceName(s) }}</span>
           </div>
           <div class="flex gap-2 text-sm">
-            <button class="text-text-muted transition-colors hover:text-accent" title="Düzenle" @click="openEdit(s)">✎</button>
-            <button class="text-text-muted transition-colors hover:text-expense" title="Sil" @click="remove(s)">🗑</button>
+            <button class="text-text-muted transition-colors hover:text-accent" :title="t('common.edit')" @click="openEdit(s)">✎</button>
+            <button class="text-text-muted transition-colors hover:text-expense" :title="t('common.delete')" @click="remove(s)">🗑</button>
           </div>
         </div>
 
         <p class="mt-3 text-2xl font-semibold text-text-primary">
           {{ formatMoney(s.amount) }}
-          <span class="text-sm font-normal text-text-muted">/ {{ BILLING_CYCLE_LABELS[s.billing_cycle] === 'Aylık' ? 'ay' : 'yıl' }}</span>
+          <span class="text-sm font-normal text-text-muted">/ {{ s.billing_cycle === 'monthly' ? t('subscriptions.perMonth') : t('subscriptions.perYear') }}</span>
         </p>
-        <p class="mt-1 text-xs text-text-muted">Sonraki fatura: {{ formatDate(s.next_billing_date) }}</p>
+        <p class="mt-1 text-xs text-text-muted">{{ t('subscriptions.nextBilling', { date: formatDate(s.next_billing_date) }) }}</p>
 
         <p
           v-if="trialLabel(s)"
@@ -190,14 +196,14 @@ onMounted(async () => {
           class="mt-4 w-full rounded-md border border-border py-2 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-hover"
           @click="toggleActive(s)"
         >
-          Pasif Yap
+          {{ t('subscriptions.makeInactive') }}
         </button>
       </div>
     </div>
 
     <!-- Pasif abonelikler -->
     <div v-if="inactiveSubscriptions.length > 0" class="mt-8">
-      <h2 class="mb-3 text-sm font-medium text-text-secondary">Pasif Abonelikler</h2>
+      <h2 class="mb-3 text-sm font-medium text-text-secondary">{{ t('subscriptions.inactiveTitle') }}</h2>
       <div class="overflow-x-auto rounded-lg border border-border bg-bg-card">
         <table class="w-full text-sm">
           <tbody>
@@ -209,7 +215,7 @@ onMounted(async () => {
               <td class="px-4 py-3">{{ s.name }}</td>
               <td class="px-4 py-3">{{ formatMoney(s.amount) }}</td>
               <td class="px-4 py-3 text-right">
-                <button class="text-accent hover:underline" @click="toggleActive(s)">Tekrar Aktifleştir</button>
+                <button class="text-accent hover:underline" @click="toggleActive(s)">{{ t('subscriptions.reactivate') }}</button>
               </td>
               <td class="px-4 py-3 text-right">
                 <button class="text-text-muted transition-colors hover:text-expense" @click="remove(s)">🗑</button>
@@ -222,22 +228,22 @@ onMounted(async () => {
 
     <BaseModal
       v-if="modalOpen"
-      :title="editingId == null ? 'Yeni Abonelik' : 'Aboneliği Düzenle'"
+      :title="editingId == null ? t('subscriptions.newSubscriptionTitle') : t('subscriptions.editSubscriptionTitle')"
       @close="modalOpen = false"
     >
       <form class="space-y-4" @submit.prevent="save">
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Servis Adı</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('subscriptions.serviceName') }}</label>
           <input
             v-model="form.name"
             required
-            placeholder="Örn. Netflix"
+            :placeholder="t('subscriptions.serviceNamePlaceholder')"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
           />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Tutar (₺)</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('accounts.amountTl') }}</label>
             <input
               v-model.number="form.amount"
               type="number"
@@ -248,17 +254,17 @@ onMounted(async () => {
             />
           </div>
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Döngü</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('subscriptions.cycle') }}</label>
             <select
               v-model="form.billing_cycle"
               class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
             >
-              <option v-for="c in billingCycles" :key="c" :value="c">{{ BILLING_CYCLE_LABELS[c] }}</option>
+              <option v-for="c in billingCycles" :key="c" :value="c">{{ billingCycleLabels[c] }}</option>
             </select>
           </div>
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">İlk Fatura Tarihi</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('subscriptions.firstBillingDate') }}</label>
           <input
             v-model="form.next_billing_date"
             type="date"
@@ -268,7 +274,7 @@ onMounted(async () => {
         </div>
 
         <div v-if="editingId == null">
-          <label class="mb-1 block text-sm text-text-secondary">Ödeme Kaynağı</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('subscriptions.paymentSource') }}</label>
           <div class="mb-2 flex gap-2">
             <button
               type="button"
@@ -276,7 +282,7 @@ onMounted(async () => {
               :class="form.source_type === 'account' ? 'border-accent bg-accent-light text-accent' : 'border-border text-text-secondary hover:bg-bg-hover'"
               @click="form.source_type = 'account'"
             >
-              Hesap
+              {{ t('subscriptions.sourceAccount') }}
             </button>
             <button
               type="button"
@@ -284,7 +290,7 @@ onMounted(async () => {
               :class="form.source_type === 'card' ? 'border-accent bg-accent-light text-accent' : 'border-border text-text-secondary hover:bg-bg-hover'"
               @click="form.source_type = 'card'"
             >
-              Kart
+              {{ t('subscriptions.sourceCard') }}
             </button>
           </div>
           <select
@@ -305,10 +311,10 @@ onMounted(async () => {
 
         <div class="flex items-center gap-2">
           <input id="has_trial" v-model="form.has_trial" type="checkbox" class="h-4 w-4" />
-          <label class="text-sm text-text-secondary" for="has_trial">Deneme süresi var</label>
+          <label class="text-sm text-text-secondary" for="has_trial">{{ t('subscriptions.hasTrial') }}</label>
         </div>
         <div v-if="form.has_trial">
-          <label class="mb-1 block text-sm text-text-secondary">Deneme Bitiş Tarihi</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('subscriptions.trialEndDate') }}</label>
           <input
             v-model="form.trial_end_date"
             type="date"
@@ -318,13 +324,13 @@ onMounted(async () => {
 
         <div>
           <label class="mb-1 block text-sm text-text-secondary">
-            Kategori <span class="text-text-muted">(boş = Abonelik)</span>
+            {{ t('common.category') }} <span class="text-text-muted">{{ t('subscriptions.categoryHint') }}</span>
           </label>
           <select
             v-model="form.category_id"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
           >
-            <option value="">Abonelik (varsayılan)</option>
+            <option value="">{{ t('subscriptions.categoryDefault') }}</option>
             <option v-for="c in categoriesStore.expenseCategories" :key="c.id" :value="c.id">
               {{ c.name }}
             </option>
@@ -338,13 +344,13 @@ onMounted(async () => {
             class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
             @click="modalOpen = false"
           >
-            İptal
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            Kaydet
+            {{ t('common.save') }}
           </button>
         </div>
       </form>

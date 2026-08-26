@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { ApiError } from '@/lib/api/client'
 import type { Goal } from '@/lib/types/goal'
@@ -7,6 +8,7 @@ import { formatMonth, formatMoney, todayISO } from '@/lib/utils/format'
 import { useAccountsStore } from '@/stores/useAccountsStore'
 import { useGoalsStore } from '@/stores/useGoalsStore'
 
+const { t } = useI18n()
 const goalsStore = useGoalsStore()
 const accountsStore = useAccountsStore()
 
@@ -52,12 +54,12 @@ async function save(): Promise<void> {
     }
     formOpen.value = false
   } catch (e) {
-    formError.value = e instanceof ApiError ? e.message : 'Kaydedilemedi'
+    formError.value = e instanceof ApiError ? e.message : t('common.notSaved')
   }
 }
 
 async function remove(g: Goal): Promise<void> {
-  if (!confirm(`"${g.name}" hedefi silinecek. Emin misin?`)) return
+  if (!confirm(t('goals.confirmDelete', { name: g.name }))) return
   await goalsStore.remove(g.id)
 }
 
@@ -89,7 +91,7 @@ async function saveContribution(): Promise<void> {
     })
     contribOpen.value = false
   } catch (e) {
-    contribError.value = e instanceof ApiError ? e.message : 'İşlem yapılamadı'
+    contribError.value = e instanceof ApiError ? e.message : t('goals.contributeError')
   }
 }
 
@@ -99,9 +101,9 @@ function accountName(id: number | null): string | null {
 }
 
 function estimatedLabel(g: Goal): string {
-  if (Number(g.remaining_amount) <= 0) return 'Tamamlandı 🎉'
-  if (!g.estimated_completion_date) return 'Tahmin için birikim geçmişi gerekli'
-  return `Tahmini bitiş: ${formatMonth(g.estimated_completion_date.slice(0, 7))}`
+  if (Number(g.remaining_amount) <= 0) return t('goals.completed')
+  if (!g.estimated_completion_date) return t('goals.needsHistory')
+  return t('goals.estimatedFinish', { date: formatMonth(g.estimated_completion_date.slice(0, 7)) })
 }
 
 onMounted(async () => {
@@ -112,12 +114,12 @@ onMounted(async () => {
 <template>
   <div class="p-6">
     <div class="mb-6 flex items-center justify-between">
-      <h1 class="text-xl font-semibold text-text-primary">Hedefler</h1>
+      <h1 class="text-xl font-semibold text-text-primary">{{ t('goals.title') }}</h1>
       <button
         class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
         @click="openCreate"
       >
-        + Yeni Hedef
+        {{ t('goals.newGoal') }}
       </button>
     </div>
 
@@ -125,7 +127,7 @@ onMounted(async () => {
       v-if="goalsStore.goals.length === 0 && !goalsStore.loading"
       class="rounded-lg border border-dashed border-border-strong p-10 text-center text-text-secondary"
     >
-      Henüz hedef yok. "Tatil fonu" gibi bir hedef ekleyerek başla.
+      {{ t('goals.empty') }}
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -138,12 +140,12 @@ onMounted(async () => {
           <div>
             <h3 class="font-semibold text-text-primary">{{ g.name }}</h3>
             <span v-if="accountName(g.linked_account_id)" class="text-xs text-text-muted">
-              {{ accountName(g.linked_account_id) }} ile ilişkili
+              {{ t('goals.linkedWith', { account: accountName(g.linked_account_id) }) }}
             </span>
           </div>
           <div class="flex gap-2 text-sm">
-            <button class="text-text-muted transition-colors hover:text-accent" title="Düzenle" @click="openEdit(g)">✎</button>
-            <button class="text-text-muted transition-colors hover:text-expense" title="Sil" @click="remove(g)">🗑</button>
+            <button class="text-text-muted transition-colors hover:text-accent" :title="t('common.edit')" @click="openEdit(g)">✎</button>
+            <button class="text-text-muted transition-colors hover:text-expense" :title="t('common.delete')" @click="remove(g)">🗑</button>
           </div>
         </div>
 
@@ -165,7 +167,7 @@ onMounted(async () => {
           class="mt-4 w-full rounded-md border border-border py-2 text-sm font-medium text-text-primary transition-colors hover:bg-bg-hover"
           @click="openContribute(g)"
         >
-          Para Ekle / Çıkar
+          {{ t('goals.addRemove') }}
         </button>
       </div>
     </div>
@@ -173,21 +175,21 @@ onMounted(async () => {
     <!-- Hedef oluştur/düzenle -->
     <BaseModal
       v-if="formOpen"
-      :title="editingId == null ? 'Yeni Hedef' : 'Hedefi Düzenle'"
+      :title="editingId == null ? t('goals.newGoalTitle') : t('goals.editGoalTitle')"
       @close="formOpen = false"
     >
       <form class="space-y-4" @submit.prevent="save">
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Hedef Adı</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('goals.goalName') }}</label>
           <input
             v-model="form.name"
             required
-            placeholder="Örn. Tatil fonu"
+            :placeholder="t('goals.goalNamePlaceholder')"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
           />
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Hedef Tutar (₺)</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('goals.targetAmountTl') }}</label>
           <input
             v-model.number="form.target_amount"
             type="number"
@@ -199,13 +201,13 @@ onMounted(async () => {
         </div>
         <div>
           <label class="mb-1 block text-sm text-text-secondary">
-            İlişkili Hesap <span class="text-text-muted">(opsiyonel, sadece not amaçlı)</span>
+            {{ t('goals.linkedAccount') }} <span class="text-text-muted">{{ t('goals.linkedAccountHint') }}</span>
           </label>
           <select
             v-model="form.linked_account_id"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
           >
-            <option value="">Yok</option>
+            <option value="">{{ t('goals.none') }}</option>
             <option v-for="a in accountsStore.accounts" :key="a.id" :value="a.id">
               {{ a.name }}
             </option>
@@ -218,13 +220,13 @@ onMounted(async () => {
             class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
             @click="formOpen = false"
           >
-            İptal
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            Kaydet
+            {{ t('common.save') }}
           </button>
         </div>
       </form>
@@ -233,7 +235,7 @@ onMounted(async () => {
     <!-- Para ekle/çıkar -->
     <BaseModal
       v-if="contribOpen && contribGoal"
-      :title="`${contribGoal.name} — Para Ekle/Çıkar`"
+      :title="t('goals.contributeTitle', { name: contribGoal.name })"
       @close="contribOpen = false"
     >
       <form class="space-y-4" @submit.prevent="saveContribution">
@@ -246,7 +248,7 @@ onMounted(async () => {
               : 'border-border text-text-secondary hover:bg-bg-hover'"
             @click="contribForm.direction = 'add'"
           >
-            + Ekle
+            {{ t('goals.add') }}
           </button>
           <button
             type="button"
@@ -256,12 +258,12 @@ onMounted(async () => {
               : 'border-border text-text-secondary hover:bg-bg-hover'"
             @click="contribForm.direction = 'remove'"
           >
-            − Çıkar
+            {{ t('goals.remove') }}
           </button>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Tutar (₺)</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('accounts.amountTl') }}</label>
             <input
               v-model.number="contribForm.amount"
               type="number"
@@ -272,7 +274,7 @@ onMounted(async () => {
             />
           </div>
           <div>
-            <label class="mb-1 block text-sm text-text-secondary">Tarih</label>
+            <label class="mb-1 block text-sm text-text-secondary">{{ t('common.date') }}</label>
             <input
               v-model="contribForm.date"
               type="date"
@@ -282,7 +284,7 @@ onMounted(async () => {
           </div>
         </div>
         <div>
-          <label class="mb-1 block text-sm text-text-secondary">Not</label>
+          <label class="mb-1 block text-sm text-text-secondary">{{ t('goals.note') }}</label>
           <input
             v-model="contribForm.note"
             class="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-text-primary outline-none focus:border-accent"
@@ -295,13 +297,13 @@ onMounted(async () => {
             class="rounded-md px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-bg-hover"
             @click="contribOpen = false"
           >
-            İptal
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            Kaydet
+            {{ t('common.save') }}
           </button>
         </div>
       </form>

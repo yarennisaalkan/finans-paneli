@@ -369,6 +369,26 @@
     "pay": "Öde",
     "paymentError": "Ödeme yapılamadı"
   },
+  "calendar": {
+    "viewAll": "Tümünü Gör →",
+    "today": "Bugün",
+    "noEvents": "Bu gün için kayıt yok.",
+    "autoEvents": "Otomatik Etkinlikler",
+    "myNotes": "Notlarım",
+    "noNotes": "Henüz not eklenmedi.",
+    "addNote": "Not Ekle",
+    "notePlaceholder": "Hatırlatıcı başlığı...",
+    "save": "Kaydet",
+    "color": "Renk",
+    "installment": "Taksit",
+    "recurring": "Tekrarlayan İşlem",
+    "subscription": "Abonelik",
+    "goal": "Hedef Tahmini",
+    "note": "Not",
+    "close": "Kapat",
+    "selectMonth": "Ay Seç",
+    "confirmDeleteNote": "Bu not silinecek. Emin misin?"
+  },
   "charts": {
     "income": "Gelir",
     "expense": "Gider",

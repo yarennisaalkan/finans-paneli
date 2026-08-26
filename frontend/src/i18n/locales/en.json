@@ -369,6 +369,26 @@
     "pay": "Pay",
     "paymentError": "Payment failed"
   },
+  "calendar": {
+    "viewAll": "View All →",
+    "today": "Today",
+    "noEvents": "No records for this day.",
+    "autoEvents": "Automatic Events",
+    "myNotes": "My Notes",
+    "noNotes": "No notes added yet.",
+    "addNote": "Add Note",
+    "notePlaceholder": "Reminder title...",
+    "save": "Save",
+    "color": "Color",
+    "installment": "Installment",
+    "recurring": "Recurring Transaction",
+    "subscription": "Subscription",
+    "goal": "Goal Estimate",
+    "note": "Note",
+    "close": "Close",
+    "selectMonth": "Select Month",
+    "confirmDeleteNote": "This note will be deleted. Are you sure?"
+  },
   "charts": {
     "income": "Income",
     "expense": "Expense",

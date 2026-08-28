@@ -77,10 +77,20 @@ const badgeLabels = computed<Record<DayBadgeType, string>>(() => ({
   note: t('calendar.note'),
 }))
 
+// Notu olan günde arka plan notun rengiyle boyanır (kullanıcı hangi rengi
+// seçtiyse onu görsün) — not yoksa günün ilk rozetinin rengi, o da yoksa accent.
+function dayBaseColor(day: CalendarDay): string {
+  if (day.notes.length > 0) return day.notes[0].color
+  const badges = dayBadges(day)
+  if (badges.length > 0) return badges[0].color
+  return 'var(--accent)'
+}
+
 function intensityBg(day: CalendarDay): string {
   const intensity = dayIntensity(day, maxIntensity.value)
   if (intensity <= 0) return 'transparent'
-  return `color-mix(in srgb, var(--accent) ${Math.round(intensity * 35)}%, transparent)`
+  const color = dayBaseColor(day)
+  return `color-mix(in srgb, ${color} ${Math.round(intensity * 35)}%, transparent)`
 }
 
 async function loadMonth(): Promise<void> {

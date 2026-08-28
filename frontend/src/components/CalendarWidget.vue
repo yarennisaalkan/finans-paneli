@@ -265,9 +265,17 @@ onMounted(loadMonth)
               {{ day.dayNumber }}
             </span>
             <div class="flex flex-wrap items-center justify-center gap-x-0.5 leading-none">
-              <span v-for="b in dayBadges(day).slice(0, 3)" :key="b.type" class="text-[9px]" :title="badgeLabels[b.type]">
-                {{ b.icon }}
-              </span>
+              <template v-for="b in dayBadges(day).slice(0, 3)" :key="b.type">
+                <!-- Not rozeti: emoji sabit renkli olduğu için kullanıcının seçtiği rengi
+                     gösteremiyor, bunun yerine notun kendi rengiyle boyanan bir nokta çizilir -->
+                <span
+                  v-if="b.type === 'note'"
+                  class="h-1.5 w-1.5 rounded-full"
+                  :style="{ backgroundColor: b.color }"
+                  :title="badgeLabels[b.type]"
+                />
+                <span v-else class="text-[9px]" :title="badgeLabels[b.type]">{{ b.icon }}</span>
+              </template>
               <span v-if="dayBadges(day).length > 3" class="text-[8px] text-text-muted">+{{ dayBadges(day).length - 3 }}</span>
             </div>
           </button>
